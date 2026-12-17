@@ -167,7 +167,7 @@ When one message (e.g., a handshake transcript) must be authenticated immediatel
 
 # Survey of Constructions {#survey}
 
-This section summarizes each surveyed construction in the common framework; detailed mappings appear in {{app-mtl}} and {{app-mtc}}. {{tab-docs}} lists the reviewed revisions.
+This section summarizes each surveyed construction in the common framework; detailed mappings to the framework will be added for each of the surveyed constructions. {{tab-docs}} lists the reviewed revisions.
 
 | Construction and document | Rev. | Status |
 | :--- | :--- | :--- |
@@ -302,7 +302,7 @@ MTC maps to Category 3 for relying parties receiving individual certificates ove
 
 ## Handshake Authentication {#ex-handshake}
 
-Per-handshake signatures in TLS 1.3, EDHOC, and IKEv2 fall into the boundary case ({{cat-boundary}}). Batch signing across concurrent handshakes {{I-D.ietf-tls-batch-signing}} is a Category 1 approach that cuts signer load but not handshake size.
+Per-handshake signatures in TLS 1.3, EDHOC, and IKEv2 fall into the ({{cat-iim}}) case. Batch signing across concurrent handshakes {{I-D.ietf-tls-batch-signing}} is a Category 1 approach that cuts signer load but not handshake size.
 
 # Operational Considerations {#ops-considerations}
 
