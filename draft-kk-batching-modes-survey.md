@@ -167,14 +167,13 @@ When one message (e.g., a handshake transcript) must be authenticated immediatel
 
 # Survey of Constructions {#survey}
 
-This section summarizes each surveyed construction in the common framework; detailed mappings to the framework will be added for each of the surveyed constructions. {{tab-docs}} lists the reviewed revisions.
+This section summarizes each surveyed construction in the common framework; detailed mappings to the framework will be added for each of the surveyed constructions.
 
 | Construction and document | Rev. | Status |
 | :--- | :--- | :--- |
 | MTL mode {{I-D.harvey-cfrg-mtl-mode}} | -09 | Individual |
 | MTL mode integration {{I-D.harvey-cfrg-mtl-mode-considerations}} | -03 | Individual |
 | MTC {{I-D.ietf-plants-merkle-tree-certs}} | -09 | PLANTS WG |
-{#tab-docs title="Documents Reviewed"}
 
 ## Merkle Tree Ladder (MTL) Mode {#survey-mtl}
 
@@ -273,7 +272,7 @@ D3. Coexistence:
 
 # Summary Comparison {#comparison}
 
-{{tab-comparison}} applies the evaluation criteria to some of the surveyed documents as a starting point for discussion.
+This section applies the evaluation criteria to some of the surveyed documents as a starting point for discussion.
 
 | Criterion | MTL mode | MTC |
 | :--- | :--- | :--- |
@@ -284,7 +283,6 @@ D3. Coexistence:
 | Self-contained form (F5) | Full signature | Standalone certificate |
 | Reference form (F5) | Condensed signature | Landmark-relative certificate |
 | Extension (F6) | Evidence compatibility | Append consistency |
-{#tab-comparison title="Summary Comparison"}
 
 (TODO) Entries should be verified against the latest draft revisions and reviewed by each document's authors.
 
