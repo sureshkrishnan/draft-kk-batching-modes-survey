@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="en" class="Internet-Draft">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>A Survey of Message Batching Modes of Operation for Signature Schemes</title>
+<meta content="Burt Kaliski" name="author">
+<meta content="Suresh Krishnan" name="author">
+<meta content="
+       A message batching mode applies an authentication mechanism, usually an underlying signature scheme, to a compact representative of a message batch rather than to each individual message. It pairs each message with evidence of batch membership. Merkle tree constructions are the primary example. These modes can reduce the number of post-quantum signatures generated, sent, and verified. 
+       This document explores various message batching constructions targeted towards IETF protocols. It attempts to describe them using a common framework and terminology. It goes on to categorize their use cases, and proposes criteria for comparing their functionality and operational properties. 
+    " name="description">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="draft-kk-batching-modes-survey-latest" name="ietf.draft">
+<!-- Generator version information:
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.2.1
+    natsort 8.4.0
+    platformdirs 4.14.9
+    pycountry 24.6.1
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
+-->
+<link href="draft-kk-batching-modes-survey.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-cyrillic.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-cyrillic.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local('Lora SemiBold'), local('Lora-SemiBold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-semibold-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Oxygen Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Oxygen Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: light dark;
+  --background-color: #fff;
+  --text-color: #222;
+  --title-color: #191919;
+  --link-color: #2a6496;
+  --highlight-color: #f9f9f9;
+  --line-color: #eee;
+  --pilcrow-weak: #ddd;
+  --pilcrow-strong: #bbb;
+  --small-font-size: 14.5px;
+  --font-mono: 'Oxygen Mono', monospace;
+  --font-title: "Sofia Sans Semi Condensed", sans-serif;
+  scrollbar-color: #bbb #eee;
+}
+body {
+  max-width: 600px;
+  margin: 75px auto;
+  padding: 0 5px;
+  color: var(--text-color);
+  background-color: var(--background-color);
+  font: 16px/22px "Lora", serif;
+  scroll-behavior: smooth;
+}
+
+.ears {
+  display: none;
+}
+
+/* headings */
+section {
+  clear: both;
+}
+.section-number {
+  padding-right: 0.5em;
+}
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-title);
+  font-weight: 680;
+  margin: 0.8em 0 0.3em;
+  font-size-adjust: 0.5;
+  color: var(--title-color);
+}
+h1 {
+  &#title {
+    font-size: 32px;
+    line-height: 40px;
+    clear: both;
+    margin: 1.5em 0 0.2em;
+  }
+  &#rfcnum {
+    margin: 1.5em 0 0.2em;
+    & + h1#title {
+      margin: 0.2em 0;
+    }
+  }
+}
+
+h1, h2, h3 {
+  font-size: 22px;
+  line-height: 27px;
+}
+h4, h5, h6 {
+  font-size: 20px;
+  line-height: 24px;
+}
+
+/* general structure */
+.author {
+  padding-bottom: 0.3em;
+  vertical-align: top;
+}
+#abstract+p {
+  font-size: 18px;
+  line-height: 24px;
+  & code, & samp, & tt {
+    font-size: 16px;
+    line-height: 0;
+  }
+}
+
+p {
+  padding: 0;
+  margin: 0.5em 0;
+  text-align: left;
+}
+div {
+  margin: 0;
+}
+.alignRight {
+  margin: 1em 0;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    margin: 0;
+    float: right;
+    clear: both;
+  }
+  & > *:nth-child(2) {
+    clear: both;
+    display: block;
+    border: none;
+  }
+}
+svg {
+  display: block;
+  /* font-family isn't space-separated, but =~ will have to do */
+  &[font-family~="monospace" i], & [font-family~="monospace" i] {
+    font-family: var(--font-mono);
+  }
+}
+.alignCenter {
+  margin: 1em 0;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    /* this isn't optimal, but it's an existence proof.  PrinceXML doesn't
+       support flexbox yet.
+    */
+    display: table;
+    margin: 0 auto;
+  }
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 0.5em 2em;
+  & :is(ol, ul) {
+    margin-left: 1em;
+  }
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+  & li {
+    margin-top: 0.5em;
+  }
+}
+:is(ul, ol).compact, .ulCompact, .olCompact {
+  margin: 0 0 0 2em;
+  & li {
+    margin: 0;
+    & :first-child { margin-top: 0; }
+    & :last-child { margin-bottom: 0; }
+  }
+}
+
+/* definition lists */
+dl {
+  clear: left;
+  --indent: 3ch;
+  /* --indent: attr(indent ch); not supported in any browser, but we can dream */
+  &.olPercent {
+    --indent: 5ch;
+    & > dt {
+      min-width: calc(var(--indent) - 2ch);
+      float: none;
+    }
+  }
+
+  dl > dd > & {
+    margin-top: 0.5em;
+    margin-bottom: 0;
+  }
+
+  &:not(.dlNewline) > dt {
+    float: left;
+    margin-right: 2ch;
+    min-width: 8ch;
+  }
+  & > dd {
+    margin-bottom: .8em;
+    margin-left: var(--indent) !important; /* stupid element overrides */
+    min-height: 2ex;
+  }
+}
+:is(dl.compact, .dlCompact) > dd {
+  margin-bottom: 0;
+  & > :is(:first-child, .break:first-child + *) {
+    margin-top: 0;
+  }
+  & > :is(:last-child) {
+    margin-bottom: 0;
+  }
+}
+:is(dd, span).break {
+  display: none;
+}
+
+/* links */
+a {
+  text-decoration: none;
+  &[href] {
+    color: var(--link-color);
+    &:hover { text-decoration: underline; }
+    &.selfRef {
+      color: var(--text-color);
+      &:hover {
+        text-decoration: none;
+        background-color: var(--highlight-color);
+      }
+    }
+  }
+}
+.iref + a[href].internal {
+  color: var(--text-color);
+}
+a.xref:is(.cite, .auto), :is(#status-of-memo, #copyright) a {
+  white-space: nowrap;
+}
+
+/* Figures */
+tt, code, pre {
+  background-color: var(--highlight-color);
+  font: 14px/22px var(--font-mono);
+}
+tt, code {
+  /* changing the font for inline elements leads to different ascender
+     and descender heights; as we want to retain baseline alignment,
+     remove leading to avoid altering the final height of lines
+     note: this fails if these blocks take an entire line,
+     a different solution would be great */
+  line-height: 0;
+}
+:is(h1, h2, h3, h4, h5, h6) :is(tt, code) {
+  font-size: 84%;
+}
+pre {
+  border: 1px solid var(--line-color);
+  font-size: 13.5px;
+  line-height: 16px;
+  letter-spacing: -0.2px;
+  margin: 5px;
+  padding: 5px;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0.5em 0;
+  padding: 0;
+  & blockquote {
+    margin: 0.8em 0.4em 0.4em;
+  }
+}
+figcaption, caption {
+  font-style: italic;
+  margin: 0.5em 1.5em;
+  text-align: left;
+  caption-side: bottom;
+}
+@media screen {
+  /* Auto-collapse boilerplate. */
+  :is(#status-of-memo, #copyright) {
+    & p {
+      margin: -2px 0;
+      max-height: 0;
+      transition: max-height 2s ease, margin 0.5s ease 0.5s;
+      overflow: hidden;
+    }
+    &:hover p,
+    & h2:target ~ p {
+      margin: 0.5em 0;
+      max-height: 500px;
+      overflow: auto;
+    }
+  }
+  pre, svg {
+    display: inline-block;
+    /* In the horizontal direction, sometimes people make over-sized figures.
+       Scrollbars for those is therefore necessary: auto adds them as necessary..
+       In the vertical direction, the line-height can combine with the font
+       asender/descender height to produce scrollbars: hidden avoids that. */
+    overflow: auto hidden;
+  }
+  pre {
+    max-width: 100%;
+    width: calc(100% - 22px - 1em);
+  }
+  svg {
+    max-width: calc(100% - 22px - 1em);
+  }
+  figure pre {
+    display: block;
+    width: calc(100% - 25px);
+  }
+  :is(pre, svg) + .pilcrow {
+    display: inline-block;
+    vertical-align: text-bottom;
+    padding-bottom: 8px;
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 0 2em;
+  font-style: italic;
+}
+blockquote {
+  margin: 1em 0;
+  border-left: 2px var(--pilcrow-strong) solid;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+
+/* tables */
+table {
+  width: auto;
+  max-width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  &.right { margin-left: auto; }
+  &.center { margin-left: auto; margin-right: auto; }
+  &.left { margin-right: auto; }
+  & .text-left { text-align: left; }
+  & .text-center { text-align: center; }
+  & .text-right { text-align: right; }
+  & caption {
+    margin: 0;
+    padding: 3px 0 3px 1em;
+  }
+  & p { margin: 0; }
+}
+
+thead, tbody {
+  border: 1px solid var(--line-color);
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 5px 10px;
+}
+th {
+  background-color: var(--line-color);
+}
+:is(tr:nth-child(2n), thead+tbody > tr:nth-child(2n+1)) > td {
+  background-color: var(--background-color);
+}
+:is(tr:nth-child(2n+1), thead+tbody > tr:nth-child(2n)) > td {
+  background-color: var(--highlight-color);
+}
+
+/* pilcrow */
+a.pilcrow {
+  margin-left: 3px;
+  opacity: 0.2;
+  user-select: none;
+  &[href] {
+    color: var(--pilcrow-weak);
+    &:hover { text-decoration: none; }
+  }
+  @media not print {
+    :hover > &, &:focus {
+      opacity: 1;
+    }
+    &[href]:hover {
+      color: var(--pilcrow-strong);
+      background-color: transparent;
+    }
+  }
+  @media print {
+    display: none;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid var(--line-color);
+}
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: 600;
+  font-size: var(--small-font-size);
+}
+.role {
+  font-variant: all-small-caps;
+}
+sub, sup {
+  line-height: 1;
+  font-size: 80%;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: var(--small-font-size);
+  line-height: 18px;
+  --identifier-width: 15ch;
+  & dt {
+    width: var(--identifier-width);
+    min-width: var(--identifier-width);
+    clear: left;
+    float: left;
+    text-align: right;
+    margin-right: 1ch;
+  }
+  & dd {
+    margin: 0;
+    margin-left: calc(1em + var(--identifier-width)) !important;
+    min-width: 5em;
+  }
+  & .authors {
+    & .author {
+      display: inline-block;
+      margin-right: 1.5em;
+    }
+    & .org {
+      font-style: italic;
+    }
+  }
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #999;
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+  & .prepared {
+    float: right;
+  }
+}
+
+/* table of contents */
+#toc {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+
+  & nav {
+    & ul {
+      margin: 0 0.5em 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    & li {
+      line-height: 1.3em;
+      margin: 2px 0;
+      padding-left: 1.2em;
+      text-indent: -1.2em;
+    }
+  }
+  & a.xref {
+    white-space: normal;
+  }
+}
+
+.references {
+  & > dt {
+    text-align: right;
+    font-weight: bold;
+    min-width: 10ch;
+    margin-right: 1.5ch;
+    &:target::before {
+      content: "⇒";
+      margin: 0 10px 0 -25px;
+    }
+  }
+  & > dd {
+    margin-left: 12ch !important;
+    overflow: visible;
+    & .refInstance {
+      margin-bottom: 0.8em;
+    }
+    & .ascii {
+      margin-bottom: 0.25em;
+    }
+  }
+}
+
+#rfc\.index\.index + ul {
+  margin-left: 0;
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  max-width: 20em;
+  margin: 1em auto 1em 0;
+
+  & .nameRole {
+    font-weight: 700;
+    margin-left: 0;
+  }
+  & .label {
+    margin: 0.5em 0;
+  }
+  & .type {
+    display: none;
+  }
+  & .alternative-contact {
+    margin: 0.5em 0 0.25em 0;
+  }
+  & .non-ascii {
+    margin: 0 0 0 2em;
+  }
+  & div.left {
+    text-align: left;
+  }
+  & div.right {
+    text-align: right;
+  }
+}
+
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+@media (min-width: 500px) {
+  #authors-addresses {
+    & > section {
+      column-count: 2;
+      column-gap: 20px;
+    }
+    & > section > h2 {
+      column-span: all;
+    }
+    /* hack for break-inside: avoid-column */
+    & address {
+      display: inline-block;
+      break-inside: avoid-column;
+    }
+  }
+}
+
+/* Comments */
+.rfcEditorRemove {
+  & p:first-of-type {
+    font-style: italic;
+  }
+}
+.cref {
+  background-color: rgba(249, 232, 105, 0.3);
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+
+@media screen {
+  #toc {
+    & nav {
+      font-family: var(--font-title);
+      font-weight: 360;
+      & > ul { margin-bottom: 2em; }
+      & ul {
+        margin: 0 0 0 4px;
+        & :is(p, li) {
+          margin: 2px 0;
+        }
+      }
+    }
+    & a.toplink {
+      float: right;
+    }
+  }
+}
+@media not screen {
+  #toc a.toplink {
+    display: none;
+  }
+}
+
+
+/* TOC layout for smaller screens */
+@media screen and (max-width: 929px) {
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 1px 0 0 0;
+    margin: 0;
+    border-bottom: 1px solid #ccc;
+    opacity: 0.6;
+    & h2 {
+      margin: 0;
+      padding: 2px 0 2px 6px;
+      padding-right: 1em;
+      font-size: 18px;
+      line-height: 24px;
+      min-width: 190px;
+      text-align: right;
+      background-color: #444;
+      color: white;
+      cursor: pointer;
+      &::before { /* css hamburger */
+        float: right;
+        position: relative;
+        width: 1em;
+        height: 1px;
+        left: -164px;
+        margin: 8px 0 0 0;
+        background: white none repeat scroll 0 0;
+        box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+        content: "";
+      }
+    }
+    & nav {
+      display: none;
+      background-color: var(--background-color);
+      padding: 0.5em 1em 1em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      height: calc(100vh - 48px);
+      border-left: 1px solid #ddd;
+    }
+    &.active {
+      opacity: 1;
+      & nav { display: block; }
+    }
+    /* Make the collapsed ToC header render white on gray also when it's a link */
+    & h2 a,
+    & h2 a:is(:link, :focus, :hover),
+    & a.toplink,
+    & a.toplink:hover {
+      color: white;
+      background-color: #444;
+      text-decoration: none;
+    }
+    & a.toplink {
+      margin: 2px 0.5em 0;
+    }
+  }
+}
+
+/* TOC layout for wide screens */
+@media screen and (min-width: 930px) {
+  body {
+    padding-right: 360px;
+    padding-right: calc(min(180px + 20%, 500px));
+  }
+  #toc {
+    position: fixed;
+    bottom: 0;
+    right: 0;
+    right: calc(50vw - 480px);
+    width: 312px;
+    margin: 0;
+    padding: 0;
+    z-index: 1;
+    & h2 {
+      margin: 0;
+      padding: 0.25em 1em 1em 0;
+    }
+    & nav {
+      display: block;
+      height: calc(90vh - 84px);
+      bottom: 0;
+      padding: 0.5em 0 2em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+    & a.toplink {
+      margin: 8px 0.5em 0;
+    }
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc {
+    page-break-before: always;
+    border-top: none;
+    padding-top: 0;
+  }
+  #n-introduction {
+    page-break-before: always;
+  }
+  figure, pre, .vcard {
+    page-break-inside: avoid;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  :is(h2, h3, h4, h5, h6)+*, dd {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+}
+
+/* Dark mode. */
+@media (prefers-color-scheme: dark) {
+:root {
+  --background-color: #121212;
+  --text-color: #f0f0f0;
+  --title-color: #fff;
+  --link-color: #4da4f0;
+  --highlight-color: #282828;
+  --line-color: #444;
+  --pilcrow-weak: #444;
+  --pilcrow-strong: #666;
+  scrollbar-color: #777 #333;
+}
+}
+
+/* SVG Trick: a prefix match works because only black and white are allowed */
+svg {
+  & :is([stroke="black"], [stroke^="#000"]) {
+    stroke: var(--text-color);
+  }
+  & :is([stroke="white"], [stroke^="#fff"]) {
+    stroke: var(--background-color);
+  }
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
+    fill: var(--text-color);
+  }
+  & :is([fill="white"], [fill^="#fff"]) {
+    fill: var(--background-color);
+  }
+}
+</style>
+
+</head>
+<body class="xml2rfc">
+<table class="ears">
+<thead><tr>
+<td class="left">Internet-Draft</td>
+<td class="center">Message Batching Modes Survey</td>
+<td class="right">December 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Kaliski &amp; Krishnan</td>
+<td class="center">Expires 19 June 2027</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">WG Working Group</dd>
+<dt class="label-internet-draft">Internet-Draft:</dt>
+<dd class="internet-draft">draft-kk-batching-modes-survey-latest</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-12-16" class="published">16 December 2026</time>
+    </dd>
+<dt class="label-intended-status">Intended Status:</dt>
+<dd class="intended-status">Informational</dd>
+<dt class="label-expires">Expires:</dt>
+<dd class="expires"><time datetime="2027-06-19">19 June 2027</time></dd>
+<dt class="label-authors">Authors:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">B. Kaliski</div>
+<div class="org">Verisign</div>
+</div>
+<div class="author">
+      <div class="author-name">S. Krishnan</div>
+<div class="org">Cisco</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">A Survey of Message Batching Modes of Operation for Signature Schemes</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">A message batching mode applies an authentication mechanism, usually an underlying signature scheme, to a compact representative of a message batch rather than to each individual message. It pairs each message with evidence of batch membership. Merkle tree constructions are the primary example. These modes can reduce the number of post-quantum signatures generated, sent, and verified.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+<p id="section-abstract-2">This document explores various message batching constructions targeted towards IETF protocols. It attempts to describe them using a common framework and terminology. It goes on to categorize their use cases, and proposes criteria for comparing their functionality and operational properties.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+        This Internet-Draft is submitted in full conformance with the
+        provisions of BCP 78 and BCP 79.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+        Internet-Drafts are working documents of the Internet Engineering Task
+        Force (IETF). Note that other groups may also distribute working
+        documents as Internet-Drafts. The list of current Internet-Drafts is
+        at <span><a href="https://datatracker.ietf.org/drafts/current/">https://datatracker.ietf.org/drafts/current/</a></span>.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+        Internet-Drafts are draft documents valid for a maximum of six months
+        and may be updated, replaced, or obsoleted by other documents at any
+        time. It is inappropriate to use Internet-Drafts as reference
+        material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-4">
+        This Internet-Draft will expire on 19 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document. Code Components extracted from this
+            document must include Revised BSD License text as described in
+            Section 4.e of the Trust Legal Provisions and are provided without
+            warranty as described in the Revised BSD License.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1">
+                <p id="section-toc.1-1.1.2.1.1" class="keepWithNext"><a href="#section-1.1" class="auto internal xref">1.1</a>.  <a href="#name-scope" class="internal xref">Scope</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-conventions-and-terminology" class="internal xref">Conventions and Terminology</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.1">
+                <p id="section-toc.1-1.2.2.1.1" class="keepWithNext"><a href="#section-2.1" class="auto internal xref">2.1</a>.  <a href="#name-terms" class="internal xref">Terms</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.2">
+                <p id="section-toc.1-1.2.2.2.1"><a href="#section-2.2" class="auto internal xref">2.2</a>.  <a href="#name-notation" class="internal xref">Notation</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.3">
+                <p id="section-toc.1-1.2.2.3.1"><a href="#section-2.3" class="auto internal xref">2.3</a>.  <a href="#name-mapping-of-terminology-to-s" class="internal xref">Mapping of Terminology to Surveyed Documents</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-framework" class="internal xref">Framework</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1">
+                <p id="section-toc.1-1.3.2.1.1"><a href="#section-3.1" class="auto internal xref">3.1</a>.  <a href="#name-model" class="internal xref">Model</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2">
+                <p id="section-toc.1-1.3.2.2.1"><a href="#section-3.2" class="auto internal xref">3.2</a>.  <a href="#name-operations" class="internal xref">Operations</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.3">
+                <p id="section-toc.1-1.3.2.3.1"><a href="#section-3.3" class="auto internal xref">3.3</a>.  <a href="#name-authenticating-the-represen" class="internal xref">Authenticating the Representative</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.4">
+                <p id="section-toc.1-1.3.2.4.1"><a href="#section-3.4" class="auto internal xref">3.4</a>.  <a href="#name-presentation-forms" class="internal xref">Presentation Forms</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.5">
+                <p id="section-toc.1-1.3.2.5.1"><a href="#section-3.5" class="auto internal xref">3.5</a>.  <a href="#name-security-goals" class="internal xref">Security Goals</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.6">
+                <p id="section-toc.1-1.3.2.6.1"><a href="#section-3.6" class="auto internal xref">3.6</a>.  <a href="#name-cryptographic-details" class="internal xref">Cryptographic Details</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-categories-of-use-cases" class="internal xref">Categories of Use Cases</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1">
+                <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-category-1-fixed-set-separa" class="internal xref">Category 1: Fixed Set, Separate Verifiers</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2">
+                <p id="section-toc.1-1.4.2.2.1"><a href="#section-4.2" class="auto internal xref">4.2</a>.  <a href="#name-category-2-fixed-set-single" class="internal xref">Category 2: Fixed Set, Single Verifier</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.3">
+                <p id="section-toc.1-1.4.2.3.1"><a href="#section-4.3" class="auto internal xref">4.3</a>.  <a href="#name-category-3-evolving-set-sep" class="internal xref">Category 3: Evolving Set, Separate Verifiers over Time</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.4">
+                <p id="section-toc.1-1.4.2.4.1"><a href="#section-4.4" class="auto internal xref">4.4</a>.  <a href="#name-category-4-evolving-set-mul" class="internal xref">Category 4: Evolving Set, Multiple Verifiers over Time</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.5">
+                <p id="section-toc.1-1.4.2.5.1"><a href="#section-4.5" class="auto internal xref">4.5</a>.  <a href="#name-logging-and-transparency" class="internal xref">Logging and Transparency</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.6">
+                <p id="section-toc.1-1.4.2.6.1"><a href="#section-4.6" class="auto internal xref">4.6</a>.  <a href="#name-individual-interactive-mess" class="internal xref">Individual Interactive Messages</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-survey-of-constructions" class="internal xref">Survey of Constructions</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1">
+                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-merkle-tree-ladder-mtl-mode" class="internal xref">Merkle Tree Ladder (MTL) Mode</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.2">
+                <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-merkle-tree-certificates-mt" class="internal xref">Merkle Tree Certificates (MTC)</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.3">
+                <p id="section-toc.1-1.5.2.3.1"><a href="#section-5.3" class="auto internal xref">5.3</a>.  <a href="#name-other-candidate-constructio" class="internal xref">Other Candidate Constructions</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-evaluation-criteria" class="internal xref">Evaluation Criteria</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1">
+                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-functional-criteria" class="internal xref">Functional Criteria</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.2">
+                <p id="section-toc.1-1.6.2.2.1"><a href="#section-6.2" class="auto internal xref">6.2</a>.  <a href="#name-operational-criteria" class="internal xref">Operational Criteria</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.3">
+                <p id="section-toc.1-1.6.2.3.1"><a href="#section-6.3" class="auto internal xref">6.3</a>.  <a href="#name-security-criteria" class="internal xref">Security Criteria</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.4">
+                <p id="section-toc.1-1.6.2.4.1"><a href="#section-6.4" class="auto internal xref">6.4</a>.  <a href="#name-deployment-criteria" class="internal xref">Deployment Criteria</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-summary-comparison" class="internal xref">Summary Comparison</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-application-examples-from-i" class="internal xref">Application Examples from IETF Protocols</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.1">
+                <p id="section-toc.1-1.8.2.1.1"><a href="#section-8.1" class="auto internal xref">8.1</a>.  <a href="#name-dnssec" class="internal xref">DNSSEC</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.2">
+                <p id="section-toc.1-1.8.2.2.1"><a href="#section-8.2" class="auto internal xref">8.2</a>.  <a href="#name-web-pki-and-tls" class="internal xref">Web PKI and TLS</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.3">
+                <p id="section-toc.1-1.8.2.3.1"><a href="#section-8.3" class="auto internal xref">8.3</a>.  <a href="#name-handshake-authentication" class="internal xref">Handshake Authentication</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-operational-considerations" class="internal xref">Operational Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#section-10" class="auto internal xref">10</a>. <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#section-11" class="auto internal xref">11</a>. <a href="#name-privacy-considerations" class="internal xref">Privacy Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
+            <p id="section-toc.1-1.12.1"><a href="#section-12" class="auto internal xref">12</a>. <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
+            <p id="section-toc.1-1.13.1"><a href="#section-13" class="auto internal xref">13</a>. <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
+            <p id="section-toc.1-1.14.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-acknowledgments-numberedfal" class="internal xref">Acknowledgments {: numbered="false"}</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
+            <p id="section-toc.1-1.15.1"><a href="#appendix-B" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<div id="intro">
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">Post-quantum signature algorithms produce substantially larger signatures than the classical algorithms they replace. For example, an ML-DSA-44 signature <span>[<a href="#FIPS204" class="cite xref">FIPS204</a>]</span> is 2420 bytes long as compared to 64 bytes for Ed25519 <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span>. Protocols carrying multiple signatures per transaction those that sign at high rates are affected the most.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">The IAB Workshop on Accelerating the Deployment of Post-Quantum Authentication <span>[<a href="#PQWS" class="cite xref">PQWS</a>]</span> (Prague, October 2026) discussed some approaches to tackle these issues. One family of approaches uses Merkle trees or similar structures so that a single signature can cover multiple messages. These include approaches such  as Mthe erkle Tree Ladder (MTL) mode <span>[<a href="#I-D.harvey-cfrg-mtl-mode" class="cite xref">I-D.harvey-cfrg-mtl-mode</a>]</span> and Merkle Tree Certificates (MTC) <span>[<a href="#I-D.ietf-plants-merkle-tree-certs" class="cite xref">I-D.ietf-plants-merkle-tree-certs</a>]</span>.<a href="#section-1-2" class="pilcrow">¶</a></p>
+<p id="section-1-3">This document treats these constructions conceptually as "message batching modes". A message batching mode applies an underlying signature scheme to one or more "message batch representatives" rather than to individual messages. Each message is authenticated by the signed representative together with evidence of batch membership.<a href="#section-1-3" class="pilcrow">¶</a></p>
+<p id="section-1-4">Message batching modes aid post-quantum deployment by reducing the number of underlying signatures are required to be generated, sent, and verified. Whether a given mode fits depends greatly on the goals and constraints of the use case.<a href="#section-1-4" class="pilcrow">¶</a></p>
+<p id="section-1-5">The primary goal of this document is to help the protocol designers evaluate these constructions for specific protocols and applications. We start off by defining a general framework and common terminology (<a href="#terminology" class="auto internal xref">Section 2</a> and <a href="#framework" class="auto internal xref">Section 3</a>). We then look at different categories of use cases based on their operational goals (<a href="#use-cases" class="auto internal xref">Section 4</a>). We survey some of these constructions (<a href="#survey" class="auto internal xref">Section 5</a>) and compare them (<a href="#comparison" class="auto internal xref">Section 7</a>) with our proposed evaluation criteria (<a href="#criteria" class="auto internal xref">Section 6</a>).<a href="#section-1-5" class="pilcrow">¶</a></p>
+<div id="scope">
+<section id="section-1.1">
+        <h3 id="name-scope">
+<a href="#section-1.1" class="section-number selfRef">1.1. </a><a href="#name-scope" class="section-name selfRef">Scope</a>
+        </h3>
+<p id="section-1.1-1">The initial scope of this document covers constructions where the representative is input to a (post-quantum) signature algorithm. Following initial discussions, this document treats a signature as one of several ways to authenticate the representative; it may instead be distributed out of band or embedded in a larger signed structure. This broader scope covers signatureless "landmark-relative" certificates <span>[<a href="#I-D.ietf-plants-merkle-tree-certs" class="cite xref">I-D.ietf-plants-merkle-tree-certs</a>]</span>.<a href="#section-1.1-1" class="pilcrow">¶</a></p>
+<p id="section-1.1-2">Hash-based signature schemes that use Merkle trees internally---such as XMSS <span>[<a href="#RFC8391" class="cite xref">RFC8391</a>]</span>, LMS <span>[<a href="#RFC8554" class="cite xref">RFC8554</a>]</span>, and SLH-DSA <span>[<a href="#FIPS205" class="cite xref">FIPS205</a>]</span>---are standalone signature schemes rather than modes of operation. Thus, they are out of scope except when used as the underlying signature scheme.<a href="#section-1.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="terminology">
+<section id="section-2">
+      <h2 id="name-conventions-and-terminology">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-conventions-and-terminology" class="section-name selfRef">Conventions and Terminology</a>
+      </h2>
+<p id="section-2-1">This document is informational and does not use normative requirements language.<a href="#section-2-1" class="pilcrow">¶</a></p>
+<div id="terms">
+<section id="section-2.1">
+        <h3 id="name-terms">
+<a href="#section-2.1" class="section-number selfRef">2.1. </a><a href="#name-terms" class="section-name selfRef">Terms</a>
+      </h3>
+</section>
+</div>
+<div id="notation">
+<section id="section-2.2">
+        <h3 id="name-notation">
+<a href="#section-2.2" class="section-number selfRef">2.2. </a><a href="#name-notation" class="section-name selfRef">Notation</a>
+      </h3>
+</section>
+</div>
+<div id="term-mapping">
+<section id="section-2.3">
+        <h3 id="name-mapping-of-terminology-to-s">
+<a href="#section-2.3" class="section-number selfRef">2.3. </a><a href="#name-mapping-of-terminology-to-s" class="section-name selfRef">Mapping of Terminology to Surveyed Documents</a>
+      </h3>
+</section>
+</div>
+</section>
+</div>
+<div id="framework">
+<section id="section-3">
+      <h2 id="name-framework">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-framework" class="section-name selfRef">Framework</a>
+      </h2>
+<div id="model">
+<section id="section-3.1">
+        <h3 id="name-model">
+<a href="#section-3.1" class="section-number selfRef">3.1. </a><a href="#name-model" class="section-name selfRef">Model</a>
+      </h3>
+</section>
+</div>
+<div id="operations">
+<section id="section-3.2">
+        <h3 id="name-operations">
+<a href="#section-3.2" class="section-number selfRef">3.2. </a><a href="#name-operations" class="section-name selfRef">Operations</a>
+      </h3>
+</section>
+</div>
+<div id="auth-rep">
+<section id="section-3.3">
+        <h3 id="name-authenticating-the-represen">
+<a href="#section-3.3" class="section-number selfRef">3.3. </a><a href="#name-authenticating-the-represen" class="section-name selfRef">Authenticating the Representative</a>
+      </h3>
+</section>
+</div>
+<div id="presentation-forms">
+<section id="section-3.4">
+        <h3 id="name-presentation-forms">
+<a href="#section-3.4" class="section-number selfRef">3.4. </a><a href="#name-presentation-forms" class="section-name selfRef">Presentation Forms</a>
+      </h3>
+</section>
+</div>
+<div id="security-goals">
+<section id="section-3.5">
+        <h3 id="name-security-goals">
+<a href="#section-3.5" class="section-number selfRef">3.5. </a><a href="#name-security-goals" class="section-name selfRef">Security Goals</a>
+      </h3>
+</section>
+</div>
+<div id="crypto-details">
+<section id="section-3.6">
+        <h3 id="name-cryptographic-details">
+<a href="#section-3.6" class="section-number selfRef">3.6. </a><a href="#name-cryptographic-details" class="section-name selfRef">Cryptographic Details</a>
+      </h3>
+</section>
+</div>
+</section>
+</div>
+<div id="use-cases">
+<section id="section-4">
+      <h2 id="name-categories-of-use-cases">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-categories-of-use-cases" class="section-name selfRef">Categories of Use Cases</a>
+      </h2>
+<div id="cat-1">
+<section id="section-4.1">
+        <h3 id="name-category-1-fixed-set-separa">
+<a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-category-1-fixed-set-separa" class="section-name selfRef">Category 1: Fixed Set, Separate Verifiers</a>
+        </h3>
+<p id="section-4.1-1">Messages are generated together and sent individually to separate verifiers; the signer does not retain the batch.<a href="#section-4.1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4.1-2.1">
+            <p id="section-4.1-2.1.1">Operational goal: Reduce underlying signatures generated by the signer.<a href="#section-4.1-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.1-2.2">
+            <p id="section-4.1-2.2.1">Examples: Dynamic DNSSEC signing for concurrent queries; batch signing of concurrent TLS handshakes <span>[<a href="#I-D.ietf-tls-batch-signing" class="cite xref">I-D.ietf-tls-batch-signing</a>]</span>.<a href="#section-4.1-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-4.1-3">Since each verifier still receives and verifies one underlying signature, batching reduces signer computation but not wire size.<a href="#section-4.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="cat-2">
+<section id="section-4.2">
+        <h3 id="name-category-2-fixed-set-single">
+<a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-category-2-fixed-set-single" class="section-name selfRef">Category 2: Fixed Set, Single Verifier</a>
+        </h3>
+<p id="section-4.2-1">A message set is generated and sent together to one verifier; the signer does not retain the batch.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4.2-2.1">
+            <p id="section-4.2-2.1.1">Operational goals: Reduce underlying signatures generated by the signer, and sent to, verified by, and potentially stored by the verifier.<a href="#section-4.2-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.2-2.2">
+            <p id="section-4.2-2.2.1">Example: Dynamic DNSSEC signing of multiple RRsets in one DNS response.<a href="#section-4.2-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+<div id="cat-3">
+<section id="section-4.3">
+        <h3 id="name-category-3-evolving-set-sep">
+<a href="#section-4.3" class="section-number selfRef">4.3. </a><a href="#name-category-3-evolving-set-sep" class="section-name selfRef">Category 3: Evolving Set, Separate Verifiers over Time</a>
+        </h3>
+<p id="section-4.3-1">Messages are appended over time and sent individually to separate verifiers; the signer retains the batch.<a href="#section-4.3-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4.3-2.1">
+            <p id="section-4.3-2.1.1">Operational goals: Reduce underlying signatures generated and stored by the signer, and potentially those sent to, verified by, and stored by the verifier.<a href="#section-4.3-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.3-2.2">
+            <p id="section-4.3-2.2.1">Examples: Pre-generated static DNSSEC signatures served over time; certificates presented by many servers to many relying parties.<a href="#section-4.3-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-4.3-3">Verifier-side benefits depend on verifiers holding a representative compatible with the evidence they receive.<a href="#section-4.3-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="cat-4">
+<section id="section-4.4">
+        <h3 id="name-category-4-evolving-set-mul">
+<a href="#section-4.4" class="section-number selfRef">4.4. </a><a href="#name-category-4-evolving-set-mul" class="section-name selfRef">Category 4: Evolving Set, Multiple Verifiers over Time</a>
+        </h3>
+<p id="section-4.4-1">The batch evolves over time and is distributed whole to multiple verifiers; the signer retains the batch.<a href="#section-4.4-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4.4-2.1">
+            <p id="section-4.4-2.1.1">Operational goals: Reduce underlying signatures generated and stored by the signer, and sent to, verified by, and stored by the verifier.<a href="#section-4.4-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.4-2.2">
+            <p id="section-4.4-2.2.1">Examples: Static DNSSEC signatures in a distributed zone file; monitors downloading a full certificate issuance log.<a href="#section-4.4-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+<div id="cat-transparency">
+<section id="section-4.5">
+        <h3 id="name-logging-and-transparency">
+<a href="#section-4.5" class="section-number selfRef">4.5. </a><a href="#name-logging-and-transparency" class="section-name selfRef">Logging and Transparency</a>
+        </h3>
+<p id="section-4.5-1">Independently of Categories 1-4, an application may use the batch as an auditable log with split-view detection and public availability. This aligns most closely with Categories 3 and 4.<a href="#section-4.5-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="cat-iim">
+<section id="section-4.6">
+        <h3 id="name-individual-interactive-mess">
+<a href="#section-4.6" class="section-number selfRef">4.6. </a><a href="#name-individual-interactive-mess" class="section-name selfRef">Individual Interactive Messages</a>
+        </h3>
+<p id="section-4.6-1">When one message (e.g., a handshake transcript) must be authenticated immediately to one verifier, there is no batch to amortize over, so a batching mode still needs one underlying signature per message. <span>[<a href="#I-D.harvey-cfrg-mtl-mode" class="cite xref">I-D.harvey-cfrg-mtl-mode</a>]</span> notes that MTL mode is poorly suited here.<a href="#section-4.6-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="survey">
+<section id="section-5">
+      <h2 id="name-survey-of-constructions">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-survey-of-constructions" class="section-name selfRef">Survey of Constructions</a>
+      </h2>
+<p id="section-5-1">This section summarizes each surveyed construction in the common framework; detailed mappings to the framework will be added for each of the surveyed constructions.<a href="#section-5-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-1">
+        <caption><a href="#table-1" class="selfRef">Table 1</a></caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Construction and document</th>
+            <th class="text-left" rowspan="1" colspan="1">Rev.</th>
+            <th class="text-left" rowspan="1" colspan="1">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">MTL mode <span>[<a href="#I-D.harvey-cfrg-mtl-mode" class="cite xref">I-D.harvey-cfrg-mtl-mode</a>]</span>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">-09</td>
+            <td class="text-left" rowspan="1" colspan="1">Individual</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">MTL mode integration <span>[<a href="#I-D.harvey-cfrg-mtl-mode-considerations" class="cite xref">I-D.harvey-cfrg-mtl-mode-considerations</a>]</span>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">-03</td>
+            <td class="text-left" rowspan="1" colspan="1">Individual</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">MTC <span>[<a href="#I-D.ietf-plants-merkle-tree-certs" class="cite xref">I-D.ietf-plants-merkle-tree-certs</a>]</span>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">-09</td>
+            <td class="text-left" rowspan="1" colspan="1">PLANTS WG</td>
+          </tr>
+        </tbody>
+      </table>
+<div id="survey-mtl">
+<section id="section-5.1">
+        <h3 id="name-merkle-tree-ladder-mtl-mode">
+<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-merkle-tree-ladder-mtl-mode" class="section-name selfRef">Merkle Tree Ladder (MTL) Mode</a>
+        </h3>
+<p id="section-5.1-1">MTL mode <span>[<a href="#I-D.harvey-cfrg-mtl-mode" class="cite xref">I-D.harvey-cfrg-mtl-mode</a>]</span> uses an underlying signature scheme to authenticate an evolving message series. The signer appends messages sequentially to a Merkle "node set" and signs a "Merkle tree ladder"---a set of "rungs" (roots of perfect binary subtrees) covering all appended messages. Each message carries an authentication path to a rung, and the ladder is signed with the underlying scheme (instantiated with ML-DSA <span>[<a href="#FIPS204" class="cite xref">FIPS204</a>]</span> and SLH-DSA <span>[<a href="#FIPS205" class="cite xref">FIPS205</a>]</span>).<a href="#section-5.1-1" class="pilcrow">¶</a></p>
+<p id="section-5.1-2"><span>[<a href="#I-D.harvey-cfrg-mtl-mode-considerations" class="cite xref">I-D.harvey-cfrg-mtl-mode-considerations</a>]</span> covers application integration (message grouping, ladder signing cadence, caching, and signature formation). <span>[<a href="#I-D.fregly-dnsop-slh-dsa-mtl-dnssec" class="cite xref">I-D.fregly-dnsop-slh-dsa-mtl-dnssec</a>]</span> applies SLH-DSA in MTL mode to DNSSEC.<a href="#section-5.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="survey-mtc">
+<section id="section-5.2">
+        <h3 id="name-merkle-tree-certificates-mt">
+<a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-merkle-tree-certificates-mt" class="section-name selfRef">Merkle Tree Certificates (MTC)</a>
+        </h3>
+<p id="section-5.2-1">MTC <span>[<a href="#I-D.ietf-plants-merkle-tree-certs" class="cite xref">I-D.ietf-plants-merkle-tree-certs</a>]</span> defines X.509 certificates with public logging---like Certificate Transparency <span>[<a href="#RFC6962" class="cite xref">RFC6962</a>]</span> <span>[<a href="#RFC9162" class="cite xref">RFC9162</a>]</span>---built into issuance. A CA maintains append-only issuance logs, and cosigners (including the CA) sign "subtrees" covering aligned entry intervals. Each certificate carries a subtree inclusion proof.<a href="#section-5.2-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="survey-candidates">
+<section id="section-5.3">
+        <h3 id="name-other-candidate-constructio">
+<a href="#section-5.3" class="section-number selfRef">5.3. </a><a href="#name-other-candidate-constructio" class="section-name selfRef">Other Candidate Constructions</a>
+        </h3>
+<ul class="normal">
+<li class="normal" id="section-5.3-1.1">
+            <p id="section-5.3-1.1.1">Batch Signing for TLS <span>[<a href="#I-D.ietf-tls-batch-signing" class="cite xref">I-D.ietf-tls-batch-signing</a>]</span> (expired TLS WG draft) signs the Merkle root of concurrent TLS signing inputs (Category 1).<a href="#section-5.3-1.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.3-1.2">
+            <p id="section-5.3-1.2.1">Certificate Transparency <span>[<a href="#RFC6962" class="cite xref">RFC6962</a>]</span> <span>[<a href="#RFC9162" class="cite xref">RFC9162</a>]</span> uses signed tree heads with inclusion and consistency proofs. Though a precursor to MTC logging, each entry still carries its own signed timestamp.<a href="#section-5.3-1.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+</section>
+</div>
+<div id="criteria">
+<section id="section-6">
+      <h2 id="name-evaluation-criteria">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-evaluation-criteria" class="section-name selfRef">Evaluation Criteria</a>
+      </h2>
+<p id="section-6-1">The criteria below compare constructions against each other and against use case needs, derived from where the surveyed constructions agree or diverge.<a href="#section-6-1" class="pilcrow">¶</a></p>
+<div id="crit-func">
+<section id="section-6.1">
+        <h3 id="name-functional-criteria">
+<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-functional-criteria" class="section-name selfRef">Functional Criteria</a>
+        </h3>
+<span class="break"></span><dl class="dlParallel" id="section-6.1-1">
+          <dt id="section-6.1-1.1">F1. Batch model:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.1-1.2">
+            <p id="section-6.1-1.2.1">Fixed or evolving? Who appends messages, in what order, and is there a maximum batch size?<a href="#section-6.1-1.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.1-1.3">F2. Representative form:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.1-1.4">
+            <p id="section-6.1-1.4.1">Single root or multiple values (e.g., ladder rungs, two covering subtrees)? What is R's size and how does it scale?<a href="#section-6.1-1.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.1-1.5">F3. Evidence size:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.1-1.6">
+            <p id="section-6.1-1.6.1">How large is e_i, how does it scale, and what else does it carry besides hashes (e.g., randomizers, indices, interval bounds)?<a href="#section-6.1-1.6.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.1-1.7">F4. Representative authentication:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.1-1.8">
+            <p id="section-6.1-1.8.1">Is the message batch representative signed directly, inside a larger structure, cosigned, or distributed out of band (<a href="#auth-rep" class="auto internal xref">Section 3.3</a>)?<a href="#section-6.1-1.8.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.1-1.9">F5. Presentation forms:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.1-1.10">
+            <p id="section-6.1-1.10.1">Are both self-contained and reference forms supported, and how are missing representatives handled?<a href="#section-6.1-1.10.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.1-1.11">F6. Extension:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.1-1.12">
+            <p id="section-6.1-1.12.1">Does it provide append consistency, evidence compatibility, or both?<a href="#section-6.1-1.12.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.1-1.13">F7. Underlying algorithms:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.1-1.14">
+            <p id="section-6.1-1.14.1">Which signature schemes and hash functions are specified, and how are they identified and negotiated?<a href="#section-6.1-1.14.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="crit-ops">
+<section id="section-6.2">
+        <h3 id="name-operational-criteria">
+<a href="#section-6.2" class="section-number selfRef">6.2. </a><a href="#name-operational-criteria" class="section-name selfRef">Operational Criteria</a>
+        </h3>
+<span class="break"></span><dl class="dlParallel" id="section-6.2-1">
+          <dt id="section-6.2-1.1">O1. Signer cost:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.2-1.2">
+            <p id="section-6.2-1.2.1">How many underlying signatures per message (amortization), and what is the impact on HSM load?<a href="#section-6.2-1.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.2-1.3">O2. Bytes on the wire:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.2-1.4">
+            <p id="section-6.2-1.4.1">How many bytes per message are needed in each presentation form?<a href="#section-6.2-1.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.2-1.5">O3. Verifier cost:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.2-1.6">
+            <p id="section-6.2-1.6.1">How many signature verifications and hash computations are needed per message?<a href="#section-6.2-1.6.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.2-1.7">O4. Signer state:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.2-1.8">
+            <p id="section-6.2-1.8.1">What state does the signer need to maintain? What happens if it is lost or rolled back?<a href="#section-6.2-1.8.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.2-1.9">O5. Verifier state:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.2-1.10">
+            <p id="section-6.2-1.10.1">What state must the verifiers store? What happens if it is lost or rolled back?<a href="#section-6.2-1.10.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.2-1.11">O6. Latency:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.2-1.12">
+            <p id="section-6.2-1.12.1">What is the delay that is added between message creation and verifiable authentication? Are extra round trips required?<a href="#section-6.2-1.12.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.2-1.13">O7. Distribution infrastructure:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.2-1.14">
+            <p id="section-6.2-1.14.1">What services are required to distribute representatives, evidence, or batch contents?<a href="#section-6.2-1.14.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.2-1.15">O8. Protocol impact:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.2-1.16">
+            <p id="section-6.2-1.16.1">Is it a drop-in signature replacement, or does it require modification or addition of new messages?<a href="#section-6.2-1.16.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.2-1.17">O9. Lifetime and revocation:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.2-1.18">
+            <p id="section-6.2-1.18.1">How does the batching impact expiry and revocation?<a href="#section-6.2-1.18.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="crit-sec">
+<section id="section-6.3">
+        <h3 id="name-security-criteria">
+<a href="#section-6.3" class="section-number selfRef">6.3. </a><a href="#name-security-criteria" class="section-name selfRef">Security Criteria</a>
+        </h3>
+<span class="break"></span><dl class="dlParallel" id="section-6.3-1">
+          <dt id="section-6.3-1.1">S1. Assumptions:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.3-1.2">
+            <p id="section-6.3-1.2.1">What hash properties are required, and what output length results?<a href="#section-6.3-1.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.3-1.3">S2. Privacy:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.3-1.4">
+            <p id="section-6.3-1.4.1">Are batch members that are not presented kept confidential?<a href="#section-6.3-1.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.3-1.5">S3. Transparency:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.3-1.6">
+            <p id="section-6.3-1.6.1">Is the batch publicly auditable with split-view resistance?<a href="#section-6.3-1.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="crit-deploy">
+<section id="section-6.4">
+        <h3 id="name-deployment-criteria">
+<a href="#section-6.4" class="section-number selfRef">6.4. </a><a href="#name-deployment-criteria" class="section-name selfRef">Deployment Criteria</a>
+        </h3>
+<span class="break"></span><dl class="dlParallel" id="section-6.4-1">
+          <dt id="section-6.4-1.1">D1. Applicability:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.4-1.2">
+            <p id="section-6.4-1.2.1">Which use case categories (<a href="#use-cases" class="auto internal xref">Section 4</a>) does it address, and which does it not?<a href="#section-6.4-1.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.4-1.3">D2. Maturity Level:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.4-1.4">
+            <p id="section-6.4-1.4.1">What is the standardization status? Is there implementation and deployment experience?<a href="#section-6.4-1.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.4-1.5">D3. Coexistence:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.4-1.6">
+            <p id="section-6.4-1.6.1">Can it be combined with other mechanisms (e.g., another construction at a different layer)?<a href="#section-6.4-1.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+</section>
+</div>
+</section>
+</div>
+<div id="comparison">
+<section id="section-7">
+      <h2 id="name-summary-comparison">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-summary-comparison" class="section-name selfRef">Summary Comparison</a>
+      </h2>
+<p id="section-7-1">This section applies the evaluation criteria to some of the surveyed documents as a starting point for discussion.<a href="#section-7-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-2">
+        <caption><a href="#table-2" class="selfRef">Table 2</a></caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Criterion</th>
+            <th class="text-left" rowspan="1" colspan="1">MTL mode</th>
+            <th class="text-left" rowspan="1" colspan="1">MTC</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Batch model (F1)</td>
+            <td class="text-left" rowspan="1" colspan="1">Evolving; signer appends</td>
+            <td class="text-left" rowspan="1" colspan="1">Evolving; CA appends to its issuance log</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Representative (F2)</td>
+            <td class="text-left" rowspan="1" colspan="1">Ladder (set of rungs)</td>
+            <td class="text-left" rowspan="1" colspan="1">Subtree hash</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Evidence (F3)</td>
+            <td class="text-left" rowspan="1" colspan="1">Authentication path with randomizer</td>
+            <td class="text-left" rowspan="1" colspan="1">Subtree inclusion proof</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Representative authentication (F4)</td>
+            <td class="text-left" rowspan="1" colspan="1">Signed by signer</td>
+            <td class="text-left" rowspan="1" colspan="1">Cosigned (CA and others), or predistributed landmark</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Self-contained form (F5)</td>
+            <td class="text-left" rowspan="1" colspan="1">Full signature</td>
+            <td class="text-left" rowspan="1" colspan="1">Standalone certificate</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Reference form (F5)</td>
+            <td class="text-left" rowspan="1" colspan="1">Condensed signature</td>
+            <td class="text-left" rowspan="1" colspan="1">Landmark-relative certificate</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Extension (F6)</td>
+            <td class="text-left" rowspan="1" colspan="1">Evidence compatibility</td>
+            <td class="text-left" rowspan="1" colspan="1">Append consistency</td>
+          </tr>
+        </tbody>
+      </table>
+<p id="section-7-3">(TODO) Entries should be verified against the latest draft revisions and reviewed by each document's authors.<a href="#section-7-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="examples">
+<section id="section-8">
+      <h2 id="name-application-examples-from-i">
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-application-examples-from-i" class="section-name selfRef">Application Examples from IETF Protocols</a>
+      </h2>
+<p id="section-8-1">This section maps protocol applications to the categories in <a href="#use-cases" class="auto internal xref">Section 4</a>; details will be expanded.<a href="#section-8-1" class="pilcrow">¶</a></p>
+<div id="ex-dnssec">
+<section id="section-8.1">
+        <h3 id="name-dnssec">
+<a href="#section-8.1" class="section-number selfRef">8.1. </a><a href="#name-dnssec" class="section-name selfRef">DNSSEC</a>
+        </h3>
+<p id="section-8.1-1"><span>[<a href="#I-D.fregly-dnsop-slh-dsa-mtl-dnssec" class="cite xref">I-D.fregly-dnsop-slh-dsa-mtl-dnssec</a>]</span> applies MTL mode to DNSSEC. Static zone signing maps to Categories 3 and 4 (pre-signed RRsets served to resolvers over time, and full zones distributed to secondaries), while dynamic signing maps to Categories 1 and 2. The RRSIG signature field carries an authentication path and optionally the signed ladder, and resolvers can request a full signature in band.<a href="#section-8.1-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="ex-webpki">
+<section id="section-8.2">
+        <h3 id="name-web-pki-and-tls">
+<a href="#section-8.2" class="section-number selfRef">8.2. </a><a href="#name-web-pki-and-tls" class="section-name selfRef">Web PKI and TLS</a>
+        </h3>
+<p id="section-8.2-1">MTC maps to Category 3 for relying parties receiving individual certificates over time, and Category 4 with transparency for monitors downloading the full log. Standalone certificates serve relying parties without current landmarks; signatureless landmark-relative certificates serve up-to-date relying parties.<a href="#section-8.2-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="ex-handshake">
+<section id="section-8.3">
+        <h3 id="name-handshake-authentication">
+<a href="#section-8.3" class="section-number selfRef">8.3. </a><a href="#name-handshake-authentication" class="section-name selfRef">Handshake Authentication</a>
+        </h3>
+<p id="section-8.3-1">Per-handshake signatures in TLS 1.3, EDHOC, and IKEv2 fall into the (<a href="#cat-iim" class="auto internal xref">Section 4.6</a>) case. Batch signing across concurrent handshakes <span>[<a href="#I-D.ietf-tls-batch-signing" class="cite xref">I-D.ietf-tls-batch-signing</a>]</span> is a Category 1 approach that cuts signer load but not handshake size.<a href="#section-8.3-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="ops-considerations">
+<section id="section-9">
+      <h2 id="name-operational-considerations">
+<a href="#section-9" class="section-number selfRef">9. </a><a href="#name-operational-considerations" class="section-name selfRef">Operational Considerations</a>
+      </h2>
+<span class="break"></span><dl class="dlParallel" id="section-9-1">
+        <dt id="section-9-1.1">Signer state:</dt>
+        <dd style="margin-left: 1.5em" id="section-9-1.2">
+          <p id="section-9-1.2.1">Evolving batches require accurate signer state. MTL mode forbids reusing message indices; MTC requires an append-only CA log and recommends starting a new log after operational failures.<a href="#section-9-1.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-9-1.3">Batch formation and latency:</dt>
+        <dd style="margin-left: 1.5em" id="section-9-1.4">
+          <p id="section-9-1.4.1">Larger batches amortize more signatures but increase latency. Applications select triggers such as message count, time windows, or application events.<a href="#section-9-1.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-9-1.5">Representative distribution and caching:</dt>
+        <dd style="margin-left: 1.5em" id="section-9-1.6">
+          <p id="section-9-1.6.1">Reference presentations require compatible verifier-held representatives, obtained on demand, in band, or via update channels, with varying state footprints.<a href="#section-9-1.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-9-1.7">Fallback:</dt>
+        <dd style="margin-left: 1.5em" id="section-9-1.8">
+          <p id="section-9-1.8.1">Verifiers lacking a compatible representative need a fallback (self-contained presentation, in-band request, or service fetch). Signaling held representatives can raise privacy issues (<a href="#privacy-considerations" class="auto internal xref">Section 11</a>).<a href="#section-9-1.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-9-1.9">Lifetime and revocation:</dt>
+        <dd style="margin-left: 1.5em" id="section-9-1.10">
+          <p id="section-9-1.10.1">A representative's lifetime bounds verifier retention. Revocation may operate over batch index ranges.<a href="#section-9-1.10.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-9-1.11">Key management:</dt>
+        <dd style="margin-left: 1.5em" id="section-9-1.12">
+          <p id="section-9-1.12.1">Lower signing rates reduce HSM load and help stay within underlying scheme usage limits.<a href="#section-9-1.12.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-9-1.13">Algorithm agility:</dt>
+        <dd style="margin-left: 1.5em" id="section-9-1.14">
+          <p id="section-9-1.14.1">Applications must identify and transition between underlying signature schemes, hash functions, and batching constructions.<a href="#section-9-1.14.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="security-considerations">
+<section id="section-10">
+      <h2 id="name-security-considerations">
+<a href="#section-10" class="section-number selfRef">10. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-10-1">This document surveys existing constructions and each of the surveyed documents specify their own security considerations. Because one authenticated representative vouches for the entire batch, compromising the authenticating key or a hash weakness allowing a forged message to match the message batch representative affects every message in the batch. Constructions using target collision resistance depend on secure randomizer generation, and evolving batches depend on accurate signer state.<a href="#section-10-1" class="pilcrow">¶</a></p>
+<p id="section-10-2">When the message batch representative is distributed out of band, authenticity depends on the channel's security and any validation checks performed before trusting it.<a href="#section-10-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="privacy-considerations">
+<section id="section-11">
+      <h2 id="name-privacy-considerations">
+<a href="#section-11" class="section-number selfRef">11. </a><a href="#name-privacy-considerations" class="section-name selfRef">Privacy Considerations</a>
+    </h2>
+</section>
+</div>
+<div id="iana-considerations">
+<section id="section-12">
+      <h2 id="name-iana-considerations">
+<a href="#section-12" class="section-number selfRef">12. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<p id="section-12-1">This document has no IANA actions.<a href="#section-12-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="sec-informative-references">
+<section id="section-13">
+      <h2 id="name-informative-references">
+<a href="#section-13" class="section-number selfRef">13. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+      </h2>
+<dl class="references">
+<dt id="FIPS204">[FIPS204]</dt>
+      <dd>
+<span class="refAuthor">National Institute of Standards and Technology</span>, <span class="refTitle">"Module-Lattice-Based Digital Signature Standard"</span>, <span class="seriesInfo">FIPS PUB 204</span>, <span class="seriesInfo">DOI 10.6028/NIST.FIPS.204</span>, <time datetime="2024-08" class="refDate">August 2024</time>, <span>&lt;<a href="https://doi.org/10.6028/NIST.FIPS.204">https://doi.org/10.6028/NIST.FIPS.204</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="FIPS205">[FIPS205]</dt>
+      <dd>
+<span class="refAuthor">National Institute of Standards and Technology</span>, <span class="refTitle">"Stateless Hash-Based Digital Signature Standard"</span>, <span class="seriesInfo">FIPS PUB 205</span>, <span class="seriesInfo">DOI 10.6028/NIST.FIPS.205</span>, <time datetime="2024-08" class="refDate">August 2024</time>, <span>&lt;<a href="https://doi.org/10.6028/NIST.FIPS.205">https://doi.org/10.6028/NIST.FIPS.205</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.fregly-dnsop-slh-dsa-mtl-dnssec">[I-D.fregly-dnsop-slh-dsa-mtl-dnssec]</dt>
+      <dd>
+<span class="refAuthor">Fregly, A.</span>, <span class="refAuthor">Harvey, J.</span>, <span class="refAuthor">Kaliski, B.</span>, and <span class="refAuthor">D. Wessels</span>, <span class="refTitle">"Stateless Hash-Based Signatures in Merkle Tree Ladder Mode (SLH-DSA-MTL) for DNSSEC"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-fregly-dnsop-slh-dsa-mtl-dnssec-06</span>, <time datetime="2026-03-30" class="refDate">30 March 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-fregly-dnsop-slh-dsa-mtl-dnssec-06">https://datatracker.ietf.org/doc/html/draft-fregly-dnsop-slh-dsa-mtl-dnssec-06</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.harvey-cfrg-mtl-mode">[I-D.harvey-cfrg-mtl-mode]</dt>
+      <dd>
+<span class="refAuthor">Harvey, J.</span>, <span class="refAuthor">Kaliski, B.</span>, <span class="refAuthor">Fregly, A.</span>, <span class="refAuthor">Sheth, S.</span>, and <span class="refAuthor">D. McVicker</span>, <span class="refTitle">"Merkle Tree Ladder (MTL) Mode Signatures"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-harvey-cfrg-mtl-mode-09</span>, <time datetime="2026-03-24" class="refDate">24 March 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-harvey-cfrg-mtl-mode-09">https://datatracker.ietf.org/doc/html/draft-harvey-cfrg-mtl-mode-09</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.harvey-cfrg-mtl-mode-considerations">[I-D.harvey-cfrg-mtl-mode-considerations]</dt>
+      <dd>
+<span class="refAuthor">Harvey, J.</span>, <span class="refAuthor">Kaliski, B.</span>, <span class="refAuthor">Fregly, A.</span>, and <span class="refAuthor">S. Sheth</span>, <span class="refTitle">"Considerations for Integrating Merkle Tree Ladder (MTL) Mode Signatures into Applications"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-harvey-cfrg-mtl-mode-considerations-03</span>, <time datetime="2026-02-02" class="refDate">2 February 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-harvey-cfrg-mtl-mode-considerations-03">https://datatracker.ietf.org/doc/html/draft-harvey-cfrg-mtl-mode-considerations-03</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-plants-merkle-tree-certs">[I-D.ietf-plants-merkle-tree-certs]</dt>
+      <dd>
+<span class="refAuthor">Benjamin, D.</span>, <span class="refAuthor">O'Brien, D.</span>, <span class="refAuthor">Westerbaan, B.</span>, <span class="refAuthor">Valenta, L.</span>, and <span class="refAuthor">F. Valsorda</span>, <span class="refTitle">"Merkle Tree Certificates"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-plants-merkle-tree-certs-09</span>, <time datetime="2026-12-02" class="refDate">2 December 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-plants-merkle-tree-certs-09">https://datatracker.ietf.org/doc/html/draft-ietf-plants-merkle-tree-certs-09</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-tls-batch-signing">[I-D.ietf-tls-batch-signing]</dt>
+      <dd>
+<span class="refAuthor">Benjamin, D.</span>, <span class="refTitle">"Batch Signing for TLS"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-tls-batch-signing-00</span>, <time datetime="2020-01-13" class="refDate">13 January 2020</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-tls-batch-signing-00">https://datatracker.ietf.org/doc/html/draft-ietf-tls-batch-signing-00</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="PQWS">[PQWS]</dt>
+      <dd>
+<span class="refAuthor">Internet Architecture Board</span>, <span class="refTitle">"IAB Workshop on Accelerating the Deployment of Post-Quantum Authentication (pqws)"</span>, <time datetime="2026-10" class="refDate">October 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/group/pqws/about/">https://datatracker.ietf.org/group/pqws/about/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC4033">[RFC4033]</dt>
+      <dd>
+<span class="refAuthor">Arends, R.</span>, <span class="refAuthor">Austein, R.</span>, <span class="refAuthor">Larson, M.</span>, <span class="refAuthor">Massey, D.</span>, and <span class="refAuthor">S. Rose</span>, <span class="refTitle">"DNS Security Introduction and Requirements"</span>, <span class="seriesInfo">RFC 4033</span>, <span class="seriesInfo">DOI 10.17487/RFC4033</span>, <time datetime="2005-03" class="refDate">March 2005</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc4033">https://www.rfc-editor.org/rfc/rfc4033</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6962">[RFC6962]</dt>
+      <dd>
+<span class="refAuthor">Laurie, B.</span>, <span class="refAuthor">Langley, A.</span>, and <span class="refAuthor">E. Kasper</span>, <span class="refTitle">"Certificate Transparency"</span>, <span class="seriesInfo">RFC 6962</span>, <span class="seriesInfo">DOI 10.17487/RFC6962</span>, <time datetime="2013-06" class="refDate">June 2013</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6962">https://www.rfc-editor.org/rfc/rfc6962</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8032">[RFC8032]</dt>
+      <dd>
+<span class="refAuthor">Josefsson, S.</span> and <span class="refAuthor">I. Liusvaara</span>, <span class="refTitle">"Edwards-Curve Digital Signature Algorithm (EdDSA)"</span>, <span class="seriesInfo">RFC 8032</span>, <span class="seriesInfo">DOI 10.17487/RFC8032</span>, <time datetime="2017-01" class="refDate">January 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8032">https://www.rfc-editor.org/rfc/rfc8032</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8391">[RFC8391]</dt>
+      <dd>
+<span class="refAuthor">Huelsing, A.</span>, <span class="refAuthor">Butin, D.</span>, <span class="refAuthor">Gazdag, S.</span>, <span class="refAuthor">Rijneveld, J.</span>, and <span class="refAuthor">A. Mohaisen</span>, <span class="refTitle">"XMSS: eXtended Merkle Signature Scheme"</span>, <span class="seriesInfo">RFC 8391</span>, <span class="seriesInfo">DOI 10.17487/RFC8391</span>, <time datetime="2018-05" class="refDate">May 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8391">https://www.rfc-editor.org/rfc/rfc8391</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8554">[RFC8554]</dt>
+      <dd>
+<span class="refAuthor">McGrew, D.</span>, <span class="refAuthor">Curcio, M.</span>, and <span class="refAuthor">S. Fluhrer</span>, <span class="refTitle">"Leighton-Micali Hash-Based Signatures"</span>, <span class="seriesInfo">RFC 8554</span>, <span class="seriesInfo">DOI 10.17487/RFC8554</span>, <time datetime="2019-04" class="refDate">April 2019</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8554">https://www.rfc-editor.org/rfc/rfc8554</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9162">[RFC9162]</dt>
+    <dd>
+<span class="refAuthor">Laurie, B.</span>, <span class="refAuthor">Messeri, E.</span>, and <span class="refAuthor">R. Stradling</span>, <span class="refTitle">"Certificate Transparency Version 2.0"</span>, <span class="seriesInfo">RFC 9162</span>, <span class="seriesInfo">DOI 10.17487/RFC9162</span>, <time datetime="2021-12" class="refDate">December 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9162">https://www.rfc-editor.org/rfc/rfc9162</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="acknowledgments-numberedfalse">
+<section id="appendix-A">
+      <h2 id="name-acknowledgments-numberedfal">
+<a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-acknowledgments-numberedfal" class="section-name selfRef">Acknowledgments {: numbered="false"}</a>
+      </h2>
+<p id="appendix-A-1">The authors would like to thank the participants of the IAB Post-Quantum Authentication Workshop for their ideas and insights that led to the creation of this document.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-B">
+      <h2 id="name-authors-addresses">
+<a href="#name-authors-addresses" class="section-name selfRef">Authors' Addresses</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Burt Kaliski</span></div>
+<div dir="auto" class="left"><span class="org">Verisign</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:bkaliski@verisign.com" class="email">bkaliski@verisign.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Suresh Krishnan</span></div>
+<div dir="auto" class="left"><span class="org">Cisco</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:suresh.krishnan@gmail.com" class="email">suresh.krishnan@gmail.com</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>

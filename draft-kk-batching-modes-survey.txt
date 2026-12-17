@@ -1,0 +1,603 @@
+
+
+
+
+WG Working Group                                              B. Kaliski
+Internet-Draft                                                  Verisign
+Intended status: Informational                               S. Krishnan
+Expires: 19 June 2027                                              Cisco
+                                                        16 December 2026
+
+
+ A Survey of Message Batching Modes of Operation for Signature Schemes
+                 draft-kk-batching-modes-survey-latest
+
+Abstract
+
+   A message batching mode applies an authentication mechanism, usually
+   an underlying signature scheme, to a compact representative of a
+   message batch rather than to each individual message.  It pairs each
+   message with evidence of batch membership.  Merkle tree constructions
+   are the primary example.  These modes can reduce the number of post-
+   quantum signatures generated, sent, and verified.
+
+   This document explores various message batching constructions
+   targeted towards IETF protocols.  It attempts to describe them using
+   a common framework and terminology.  It goes on to categorize their
+   use cases, and proposes criteria for comparing their functionality
+   and operational properties.
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+   Internet-Drafts are working documents of the Internet Engineering
+   Task Force (IETF).  Note that other groups may also distribute
+   working documents as Internet-Drafts.  The list of current Internet-
+   Drafts is at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 19 June 2027.
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents (https://trustee.ietf.org/
+   license-info) in effect on the date of publication of this document.
+   Please review these documents carefully, as they describe your rights
+   and restrictions with respect to this document.  Code Components
+   extracted from this document must include Revised BSD License text as
+   described in Section 4.e of the Trust Legal Provisions and are
+   provided without warranty as described in the Revised BSD License.
+
+Table of Contents
+
+   1.  Introduction
+     1.1.  Scope
+   2.  Conventions and Terminology
+     2.1.  Terms
+     2.2.  Notation
+     2.3.  Mapping of Terminology to Surveyed Documents
+   3.  Framework
+     3.1.  Model
+     3.2.  Operations
+     3.3.  Authenticating the Representative
+     3.4.  Presentation Forms
+     3.5.  Security Goals
+     3.6.  Cryptographic Details
+   4.  Categories of Use Cases
+     4.1.  Category 1: Fixed Set, Separate Verifiers
+     4.2.  Category 2: Fixed Set, Single Verifier
+     4.3.  Category 3: Evolving Set, Separate Verifiers over Time
+     4.4.  Category 4: Evolving Set, Multiple Verifiers over Time
+     4.5.  Logging and Transparency
+     4.6.  Individual Interactive Messages
+   5.  Survey of Constructions
+     5.1.  Merkle Tree Ladder (MTL) Mode
+     5.2.  Merkle Tree Certificates (MTC)
+     5.3.  Other Candidate Constructions
+   6.  Evaluation Criteria
+     6.1.  Functional Criteria
+     6.2.  Operational Criteria
+     6.3.  Security Criteria
+     6.4.  Deployment Criteria
+   7.  Summary Comparison
+   8.  Application Examples from IETF Protocols
+     8.1.  DNSSEC
+     8.2.  Web PKI and TLS
+     8.3.  Handshake Authentication
+   9.  Operational Considerations
+   10. Security Considerations
+   11. Privacy Considerations
+   12. IANA Considerations
+   13. Informative References
+   Appendix A.  Acknowledgments {: numbered="false"}
+   Authors' Addresses
+
+1.  Introduction
+
+   Post-quantum signature algorithms produce substantially larger
+   signatures than the classical algorithms they replace.  For example,
+   an ML-DSA-44 signature [FIPS204] is 2420 bytes long as compared to 64
+   bytes for Ed25519 [RFC8032].  Protocols carrying multiple signatures
+   per transaction those that sign at high rates are affected the most.
+
+   The IAB Workshop on Accelerating the Deployment of Post-Quantum
+   Authentication [PQWS] (Prague, October 2026) discussed some
+   approaches to tackle these issues.  One family of approaches uses
+   Merkle trees or similar structures so that a single signature can
+   cover multiple messages.  These include approaches such as Mthe erkle
+   Tree Ladder (MTL) mode [I-D.harvey-cfrg-mtl-mode] and Merkle Tree
+   Certificates (MTC) [I-D.ietf-plants-merkle-tree-certs].
+
+   This document treats these constructions conceptually as "message
+   batching modes".  A message batching mode applies an underlying
+   signature scheme to one or more "message batch representatives"
+   rather than to individual messages.  Each message is authenticated by
+   the signed representative together with evidence of batch membership.
+
+   Message batching modes aid post-quantum deployment by reducing the
+   number of underlying signatures are required to be generated, sent,
+   and verified.  Whether a given mode fits depends greatly on the goals
+   and constraints of the use case.
+
+   The primary goal of this document is to help the protocol designers
+   evaluate these constructions for specific protocols and applications.
+   We start off by defining a general framework and common terminology
+   (Section 2 and Section 3).  We then look at different categories of
+   use cases based on their operational goals (Section 4).  We survey
+   some of these constructions (Section 5) and compare them (Section 7)
+   with our proposed evaluation criteria (Section 6).
+
+1.1.  Scope
+
+   The initial scope of this document covers constructions where the
+   representative is input to a (post-quantum) signature algorithm.
+   Following initial discussions, this document treats a signature as
+   one of several ways to authenticate the representative; it may
+   instead be distributed out of band or embedded in a larger signed
+   structure.  This broader scope covers signatureless "landmark-
+   relative" certificates [I-D.ietf-plants-merkle-tree-certs].
+
+   Hash-based signature schemes that use Merkle trees internally---such
+   as XMSS [RFC8391], LMS [RFC8554], and SLH-DSA [FIPS205]---are
+   standalone signature schemes rather than modes of operation.  Thus,
+   they are out of scope except when used as the underlying signature
+   scheme.
+
+2.  Conventions and Terminology
+
+   This document is informational and does not use normative
+   requirements language.
+
+2.1.  Terms
+
+2.2.  Notation
+
+2.3.  Mapping of Terminology to Surveyed Documents
+
+3.  Framework
+
+3.1.  Model
+
+3.2.  Operations
+
+3.3.  Authenticating the Representative
+
+3.4.  Presentation Forms
+
+3.5.  Security Goals
+
+3.6.  Cryptographic Details
+
+4.  Categories of Use Cases
+
+4.1.  Category 1: Fixed Set, Separate Verifiers
+
+   Messages are generated together and sent individually to separate
+   verifiers; the signer does not retain the batch.
+
+   *  Operational goal: Reduce underlying signatures generated by the
+      signer.
+
+   *  Examples: Dynamic DNSSEC signing for concurrent queries; batch
+      signing of concurrent TLS handshakes [I-D.ietf-tls-batch-signing].
+
+   Since each verifier still receives and verifies one underlying
+   signature, batching reduces signer computation but not wire size.
+
+4.2.  Category 2: Fixed Set, Single Verifier
+
+   A message set is generated and sent together to one verifier; the
+   signer does not retain the batch.
+
+   *  Operational goals: Reduce underlying signatures generated by the
+      signer, and sent to, verified by, and potentially stored by the
+      verifier.
+
+   *  Example: Dynamic DNSSEC signing of multiple RRsets in one DNS
+      response.
+
+4.3.  Category 3: Evolving Set, Separate Verifiers over Time
+
+   Messages are appended over time and sent individually to separate
+   verifiers; the signer retains the batch.
+
+   *  Operational goals: Reduce underlying signatures generated and
+      stored by the signer, and potentially those sent to, verified by,
+      and stored by the verifier.
+
+   *  Examples: Pre-generated static DNSSEC signatures served over time;
+      certificates presented by many servers to many relying parties.
+
+   Verifier-side benefits depend on verifiers holding a representative
+   compatible with the evidence they receive.
+
+4.4.  Category 4: Evolving Set, Multiple Verifiers over Time
+
+   The batch evolves over time and is distributed whole to multiple
+   verifiers; the signer retains the batch.
+
+   *  Operational goals: Reduce underlying signatures generated and
+      stored by the signer, and sent to, verified by, and stored by the
+      verifier.
+
+   *  Examples: Static DNSSEC signatures in a distributed zone file;
+      monitors downloading a full certificate issuance log.
+
+4.5.  Logging and Transparency
+
+   Independently of Categories 1-4, an application may use the batch as
+   an auditable log with split-view detection and public availability.
+   This aligns most closely with Categories 3 and 4.
+
+4.6.  Individual Interactive Messages
+
+   When one message (e.g., a handshake transcript) must be authenticated
+   immediately to one verifier, there is no batch to amortize over, so a
+   batching mode still needs one underlying signature per message.
+   [I-D.harvey-cfrg-mtl-mode] notes that MTL mode is poorly suited here.
+
+5.  Survey of Constructions
+
+   This section summarizes each surveyed construction in the common
+   framework; detailed mappings to the framework will be added for each
+   of the surveyed constructions.
+
+     +===========================================+======+============+
+     | Construction and document                 | Rev. | Status     |
+     +===========================================+======+============+
+     | MTL mode [I-D.harvey-cfrg-mtl-mode]       | -09  | Individual |
+     +-------------------------------------------+------+------------+
+     | MTL mode integration                      | -03  | Individual |
+     | [I-D.harvey-cfrg-mtl-mode-considerations] |      |            |
+     +-------------------------------------------+------+------------+
+     | MTC [I-D.ietf-plants-merkle-tree-certs]   | -09  | PLANTS WG  |
+     +-------------------------------------------+------+------------+
+
+                                  Table 1
+
+5.1.  Merkle Tree Ladder (MTL) Mode
+
+   MTL mode [I-D.harvey-cfrg-mtl-mode] uses an underlying signature
+   scheme to authenticate an evolving message series.  The signer
+   appends messages sequentially to a Merkle "node set" and signs a
+   "Merkle tree ladder"---a set of "rungs" (roots of perfect binary
+   subtrees) covering all appended messages.  Each message carries an
+   authentication path to a rung, and the ladder is signed with the
+   underlying scheme (instantiated with ML-DSA [FIPS204] and SLH-DSA
+   [FIPS205]).
+
+   [I-D.harvey-cfrg-mtl-mode-considerations] covers application
+   integration (message grouping, ladder signing cadence, caching, and
+   signature formation).  [I-D.fregly-dnsop-slh-dsa-mtl-dnssec] applies
+   SLH-DSA in MTL mode to DNSSEC.
+
+5.2.  Merkle Tree Certificates (MTC)
+
+   MTC [I-D.ietf-plants-merkle-tree-certs] defines X.509 certificates
+   with public logging---like Certificate Transparency [RFC6962]
+   [RFC9162]---built into issuance.  A CA maintains append-only issuance
+   logs, and cosigners (including the CA) sign "subtrees" covering
+   aligned entry intervals.  Each certificate carries a subtree
+   inclusion proof.
+
+5.3.  Other Candidate Constructions
+
+   *  Batch Signing for TLS [I-D.ietf-tls-batch-signing] (expired TLS WG
+      draft) signs the Merkle root of concurrent TLS signing inputs
+      (Category 1).
+
+   *  Certificate Transparency [RFC6962] [RFC9162] uses signed tree
+      heads with inclusion and consistency proofs.  Though a precursor
+      to MTC logging, each entry still carries its own signed timestamp.
+
+6.  Evaluation Criteria
+
+   The criteria below compare constructions against each other and
+   against use case needs, derived from where the surveyed constructions
+   agree or diverge.
+
+6.1.  Functional Criteria
+
+   F1.  Batch model:  Fixed or evolving?  Who appends messages, in what
+      order, and is there a maximum batch size?
+
+   F2.  Representative form:  Single root or multiple values (e.g.,
+      ladder rungs, two covering subtrees)?  What is R's size and how
+      does it scale?
+
+   F3.  Evidence size:  How large is e_i, how does it scale, and what
+      else does it carry besides hashes (e.g., randomizers, indices,
+      interval bounds)?
+
+   F4.  Representative authentication:  Is the message batch
+      representative signed directly, inside a larger structure,
+      cosigned, or distributed out of band (Section 3.3)?
+
+   F5.  Presentation forms:  Are both self-contained and reference forms
+      supported, and how are missing representatives handled?
+
+   F6.  Extension:  Does it provide append consistency, evidence
+      compatibility, or both?
+
+   F7.  Underlying algorithms:  Which signature schemes and hash
+      functions are specified, and how are they identified and
+      negotiated?
+
+6.2.  Operational Criteria
+
+   O1.  Signer cost:  How many underlying signatures per message
+      (amortization), and what is the impact on HSM load?
+
+   O2.  Bytes on the wire:  How many bytes per message are needed in
+      each presentation form?
+
+   O3.  Verifier cost:  How many signature verifications and hash
+      computations are needed per message?
+
+   O4.  Signer state:  What state does the signer need to maintain?
+      What happens if it is lost or rolled back?
+
+   O5.  Verifier state:  What state must the verifiers store?  What
+      happens if it is lost or rolled back?
+
+   O6.  Latency:  What is the delay that is added between message
+      creation and verifiable authentication?  Are extra round trips
+      required?
+
+   O7.  Distribution infrastructure:  What services are required to
+      distribute representatives, evidence, or batch contents?
+
+   O8.  Protocol impact:  Is it a drop-in signature replacement, or does
+      it require modification or addition of new messages?
+
+   O9.  Lifetime and revocation:  How does the batching impact expiry
+      and revocation?
+
+6.3.  Security Criteria
+
+   S1.  Assumptions:  What hash properties are required, and what output
+      length results?
+
+   S2.  Privacy:  Are batch members that are not presented kept
+      confidential?
+
+   S3.  Transparency:  Is the batch publicly auditable with split-view
+      resistance?
+
+6.4.  Deployment Criteria
+
+   D1.  Applicability:  Which use case categories (Section 4) does it
+      address, and which does it not?
+
+   D2.  Maturity Level:  What is the standardization status?  Is there
+      implementation and deployment experience?
+
+   D3.  Coexistence:  Can it be combined with other mechanisms (e.g.,
+      another construction at a different layer)?
+
+7.  Summary Comparison
+
+   This section applies the evaluation criteria to some of the surveyed
+   documents as a starting point for discussion.
+
+    +================+=====================+=========================+
+    | Criterion      | MTL mode            | MTC                     |
+    +================+=====================+=========================+
+    | Batch model    | Evolving; signer    | Evolving; CA appends to |
+    | (F1)           | appends             | its issuance log        |
+    +----------------+---------------------+-------------------------+
+    | Representative | Ladder (set of      | Subtree hash            |
+    | (F2)           | rungs)              |                         |
+    +----------------+---------------------+-------------------------+
+    | Evidence (F3)  | Authentication path | Subtree inclusion proof |
+    |                | with randomizer     |                         |
+    +----------------+---------------------+-------------------------+
+    | Representative | Signed by signer    | Cosigned (CA and        |
+    | authentication |                     | others), or             |
+    | (F4)           |                     | predistributed landmark |
+    +----------------+---------------------+-------------------------+
+    | Self-contained | Full signature      | Standalone certificate  |
+    | form (F5)      |                     |                         |
+    +----------------+---------------------+-------------------------+
+    | Reference form | Condensed signature | Landmark-relative       |
+    | (F5)           |                     | certificate             |
+    +----------------+---------------------+-------------------------+
+    | Extension (F6) | Evidence            | Append consistency      |
+    |                | compatibility       |                         |
+    +----------------+---------------------+-------------------------+
+
+                                 Table 2
+
+   (TODO) Entries should be verified against the latest draft revisions
+   and reviewed by each document's authors.
+
+8.  Application Examples from IETF Protocols
+
+   This section maps protocol applications to the categories in
+   Section 4; details will be expanded.
+
+8.1.  DNSSEC
+
+   [I-D.fregly-dnsop-slh-dsa-mtl-dnssec] applies MTL mode to DNSSEC.
+   Static zone signing maps to Categories 3 and 4 (pre-signed RRsets
+   served to resolvers over time, and full zones distributed to
+   secondaries), while dynamic signing maps to Categories 1 and 2.  The
+   RRSIG signature field carries an authentication path and optionally
+   the signed ladder, and resolvers can request a full signature in
+   band.
+
+8.2.  Web PKI and TLS
+
+   MTC maps to Category 3 for relying parties receiving individual
+   certificates over time, and Category 4 with transparency for monitors
+   downloading the full log.  Standalone certificates serve relying
+   parties without current landmarks; signatureless landmark-relative
+   certificates serve up-to-date relying parties.
+
+8.3.  Handshake Authentication
+
+   Per-handshake signatures in TLS 1.3, EDHOC, and IKEv2 fall into the
+   (Section 4.6) case.  Batch signing across concurrent handshakes
+   [I-D.ietf-tls-batch-signing] is a Category 1 approach that cuts
+   signer load but not handshake size.
+
+9.  Operational Considerations
+
+   Signer state:  Evolving batches require accurate signer state.  MTL
+      mode forbids reusing message indices; MTC requires an append-only
+      CA log and recommends starting a new log after operational
+      failures.
+
+   Batch formation and latency:  Larger batches amortize more signatures
+      but increase latency.  Applications select triggers such as
+      message count, time windows, or application events.
+
+   Representative distribution and caching:  Reference presentations
+      require compatible verifier-held representatives, obtained on
+      demand, in band, or via update channels, with varying state
+      footprints.
+
+   Fallback:  Verifiers lacking a compatible representative need a
+      fallback (self-contained presentation, in-band request, or service
+      fetch).  Signaling held representatives can raise privacy issues
+      (Section 11).
+
+   Lifetime and revocation:  A representative's lifetime bounds verifier
+      retention.  Revocation may operate over batch index ranges.
+
+   Key management:  Lower signing rates reduce HSM load and help stay
+      within underlying scheme usage limits.
+
+   Algorithm agility:  Applications must identify and transition between
+      underlying signature schemes, hash functions, and batching
+      constructions.
+
+10.  Security Considerations
+
+   This document surveys existing constructions and each of the surveyed
+   documents specify their own security considerations.  Because one
+   authenticated representative vouches for the entire batch,
+   compromising the authenticating key or a hash weakness allowing a
+   forged message to match the message batch representative affects
+   every message in the batch.  Constructions using target collision
+   resistance depend on secure randomizer generation, and evolving
+   batches depend on accurate signer state.
+
+   When the message batch representative is distributed out of band,
+   authenticity depends on the channel's security and any validation
+   checks performed before trusting it.
+
+11.  Privacy Considerations
+
+12.  IANA Considerations
+
+   This document has no IANA actions.
+
+13.  Informative References
+
+   [FIPS204]  National Institute of Standards and Technology, "Module-
+              Lattice-Based Digital Signature Standard", FIPS PUB 204,
+              DOI 10.6028/NIST.FIPS.204, August 2024,
+              <https://doi.org/10.6028/NIST.FIPS.204>.
+
+   [FIPS205]  National Institute of Standards and Technology, "Stateless
+              Hash-Based Digital Signature Standard", FIPS PUB 205,
+              DOI 10.6028/NIST.FIPS.205, August 2024,
+              <https://doi.org/10.6028/NIST.FIPS.205>.
+
+   [I-D.fregly-dnsop-slh-dsa-mtl-dnssec]
+              Fregly, A., Harvey, J., Kaliski, B., and D. Wessels,
+              "Stateless Hash-Based Signatures in Merkle Tree Ladder
+              Mode (SLH-DSA-MTL) for DNSSEC", Work in Progress,
+              Internet-Draft, draft-fregly-dnsop-slh-dsa-mtl-dnssec-06,
+              30 March 2026, <https://datatracker.ietf.org/doc/html/
+              draft-fregly-dnsop-slh-dsa-mtl-dnssec-06>.
+
+   [I-D.harvey-cfrg-mtl-mode]
+              Harvey, J., Kaliski, B., Fregly, A., Sheth, S., and D.
+              McVicker, "Merkle Tree Ladder (MTL) Mode Signatures", Work
+              in Progress, Internet-Draft, draft-harvey-cfrg-mtl-mode-
+              09, 24 March 2026, <https://datatracker.ietf.org/doc/html/
+              draft-harvey-cfrg-mtl-mode-09>.
+
+   [I-D.harvey-cfrg-mtl-mode-considerations]
+              Harvey, J., Kaliski, B., Fregly, A., and S. Sheth,
+              "Considerations for Integrating Merkle Tree Ladder (MTL)
+              Mode Signatures into Applications", Work in Progress,
+              Internet-Draft, draft-harvey-cfrg-mtl-mode-considerations-
+              03, 2 February 2026,
+              <https://datatracker.ietf.org/doc/html/draft-harvey-cfrg-
+              mtl-mode-considerations-03>.
+
+   [I-D.ietf-plants-merkle-tree-certs]
+              Benjamin, D., O'Brien, D., Westerbaan, B., Valenta, L.,
+              and F. Valsorda, "Merkle Tree Certificates", Work in
+              Progress, Internet-Draft, draft-ietf-plants-merkle-tree-
+              certs-09, 2 December 2026,
+              <https://datatracker.ietf.org/doc/html/draft-ietf-plants-
+              merkle-tree-certs-09>.
+
+   [I-D.ietf-tls-batch-signing]
+              Benjamin, D., "Batch Signing for TLS", Work in Progress,
+              Internet-Draft, draft-ietf-tls-batch-signing-00, 13
+              January 2020, <https://datatracker.ietf.org/doc/html/
+              draft-ietf-tls-batch-signing-00>.
+
+   [PQWS]     Internet Architecture Board, "IAB Workshop on Accelerating
+              the Deployment of Post-Quantum Authentication (pqws)",
+              October 2026,
+              <https://datatracker.ietf.org/group/pqws/about/>.
+
+   [RFC4033]  Arends, R., Austein, R., Larson, M., Massey, D., and S.
+              Rose, "DNS Security Introduction and Requirements",
+              RFC 4033, DOI 10.17487/RFC4033, March 2005,
+              <https://www.rfc-editor.org/rfc/rfc4033>.
+
+   [RFC6962]  Laurie, B., Langley, A., and E. Kasper, "Certificate
+              Transparency", RFC 6962, DOI 10.17487/RFC6962, June 2013,
+              <https://www.rfc-editor.org/rfc/rfc6962>.
+
+   [RFC8032]  Josefsson, S. and I. Liusvaara, "Edwards-Curve Digital
+              Signature Algorithm (EdDSA)", RFC 8032,
+              DOI 10.17487/RFC8032, January 2017,
+              <https://www.rfc-editor.org/rfc/rfc8032>.
+
+   [RFC8391]  Huelsing, A., Butin, D., Gazdag, S., Rijneveld, J., and A.
+              Mohaisen, "XMSS: eXtended Merkle Signature Scheme",
+              RFC 8391, DOI 10.17487/RFC8391, May 2018,
+              <https://www.rfc-editor.org/rfc/rfc8391>.
+
+   [RFC8554]  McGrew, D., Curcio, M., and S. Fluhrer, "Leighton-Micali
+              Hash-Based Signatures", RFC 8554, DOI 10.17487/RFC8554,
+              April 2019, <https://www.rfc-editor.org/rfc/rfc8554>.
+
+   [RFC9162]  Laurie, B., Messeri, E., and R. Stradling, "Certificate
+              Transparency Version 2.0", RFC 9162, DOI 10.17487/RFC9162,
+              December 2021, <https://www.rfc-editor.org/rfc/rfc9162>.
+
+Appendix A.  Acknowledgments {: numbered="false"}
+
+   The authors would like to thank the participants of the IAB Post-
+   Quantum Authentication Workshop for their ideas and insights that led
+   to the creation of this document.
+
+Authors' Addresses
+
+   Burt Kaliski
+   Verisign
+   Email: bkaliski@verisign.com
+
+
+   Suresh Krishnan
+   Cisco
+   Email: suresh.krishnan@gmail.com
