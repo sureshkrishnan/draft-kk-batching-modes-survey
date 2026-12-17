@@ -2,7 +2,7 @@
 
 
 
-WG Working Group                                              B. Kaliski
+Network Working Group                                         B. Kaliski
 Internet-Draft                                                  Verisign
 Intended status: Informational                               S. Krishnan
 Expires: 19 June 2027                                              Cisco
@@ -26,6 +26,13 @@ Abstract
    a common framework and terminology.  It goes on to categorize their
    use cases, and proposes criteria for comparing their functionality
    and operational properties.
+
+Discussion Venues
+
+   This note is to be removed before publishing as an RFC.
+
+   Source for this draft and an issue tracker can be found at
+   https://github.com/sureshkrishnan/draft-kk-batching-modes-survey.
 
 Status of This Memo
 
