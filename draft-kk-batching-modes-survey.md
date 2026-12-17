@@ -8,8 +8,8 @@ pi: [toc, sortrefs, symrefs]
 docname: draft-kk-batching-modes-survey-latest
 submissiontype: IETF
 v: 3
-area: SEC
-workgroup: WG Working Group
+# area: SEC
+# workgroup: WG Working Group
 
 author:
  -
