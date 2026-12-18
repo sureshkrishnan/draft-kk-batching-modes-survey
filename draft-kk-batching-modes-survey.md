@@ -196,6 +196,8 @@ MTC {{I-D.ietf-plants-merkle-tree-certs}} defines X.509 certificates with public
 
 * The MERKLE3 Incremental Scheme for ZONEMD {{I-D.aklpdw-dnsop-zonemd-incremental}} "uses a Merkle tree to enable parallelism and incremental computation" of a zone digest.
 
+* The Messaging Layer Security Protocol {{RFC9420}} uses a Ratchet Tree construction.
+
 # Evaluation Criteria {#criteria}
 
 The criteria below compare constructions against each other and against use case needs, derived from where the surveyed constructions agree or diverge.
