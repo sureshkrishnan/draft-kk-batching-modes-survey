@@ -1,5 +1,5 @@
 ---
-title: "A Survey of Message Batching Modes of Operation for Signature Schemes"
+title: "A Survey of Message Batching Modes of Authentication"
 abbrev: "Message Batching Modes Survey"
 category: info
 date: 2026-12-16
@@ -48,6 +48,7 @@ informative:
       org: Internet Architecture Board
     date: 2026-10
     target: https://datatracker.ietf.org/group/pqws/about/
+  I-D.aklpdw-dnsop-zonemd-incremental:
   I-D.fregly-dnsop-slh-dsa-mtl-dnssec:
   I-D.harvey-cfrg-mtl-mode:
   I-D.harvey-cfrg-mtl-mode-considerations:
@@ -64,21 +65,21 @@ informative:
 
 --- abstract
 
-A message batching mode applies an authentication mechanism, usually an underlying signature scheme, to a compact representative of a message batch rather than to each individual message. It pairs each message with evidence of batch membership. Merkle tree constructions are the primary example. These modes can reduce the number of post-quantum signatures generated, sent, and verified.
+A message batching mode of authentication applies an authentication mechanism, usually an underlying signature scheme, to a compact representative of a message batch rather than to each individual message. It pairs each message with evidence of batch membership. Merkle tree constructions are the primary example. These modes can reduce the number of signatures generated, sent, and verified, which can be particularly important for post-quantum cryptography due to the larger signature sizes of in the initially standardized signature schemes.
 
-This document explores various message batching constructions targeted towards IETF protocols. It attempts to describe them using a common framework and terminology. It goes on to categorize their use cases, and proposes criteria for comparing their functionality and operational properties.
+This document explores various message batching modes targeted towards IETF protocols. It attempts to describe them using a common framework and terminology. It goes on to categorize their use cases and proposes criteria for comparing their functionality and operational properties.
 
 --- middle
 
 # Introduction {#intro}
 
-Post-quantum signature algorithms produce substantially larger signatures than the classical algorithms they replace. For example, an ML-DSA-44 signature {{FIPS204}} is 2420 bytes long as compared to 64 bytes for Ed25519 {{RFC8032}}. Protocols carrying multiple signatures per transaction those that sign at high rates are affected the most.
+Post-quantum signature schemes often produce substantially larger signatures than the classical algorithms they replace. For example, an ML-DSA-44 signature {{FIPS204}} is 2420 bytes long compared to 64 bytes for Ed25519 {{RFC8032}}. Protocol implementations that carrying multiple signatures per transaction, storing large numbers of signatures, and signing at high rates are particularly affected.
 
-The IAB Workshop on Accelerating the Deployment of Post-Quantum Authentication {{PQWS}} (Prague, October 2026) discussed some approaches to tackle these issues. One family of approaches uses Merkle trees or similar structures so that a single signature can cover multiple messages. These include approaches such  as Mthe erkle Tree Ladder (MTL) mode {{I-D.harvey-cfrg-mtl-mode}} and Merkle Tree Certificates (MTC) {{I-D.ietf-plants-merkle-tree-certs}}.
+The IAB Workshop on Accelerating the Deployment of Post-Quantum Authentication {{PQWS}} (Prague, October 2026) discussed some approaches to tackle these issues. One family of approaches uses Merkle trees or similar structures so that a single signature can cover multiple messages. These include constructions such as those defined for Merkle Tree Ladder (MTL) mode {{I-D.harvey-cfrg-mtl-mode}} and Merkle Tree Certificates (MTC) {{I-D.ietf-plants-merkle-tree-certs}}, as well as the Certificate Transparency (CT)'s Merkle Tree construction {{RFC9162}}, which MTC's is based on.
 
-This document treats these constructions conceptually as "message batching modes". A message batching mode applies an underlying signature scheme to one or more "message batch representatives" rather than to individual messages. Each message is authenticated by the signed representative together with evidence of batch membership.
+This document treats these constructions conceptually as "message batching modes of authentication". A message batching mode applies an underlying authentication mechanism, typically a signature scheme, to "message batch representatives" rather than to individual messages. A message is authenticated by the combination of (a) a signature or other authentication of a message batch representative and (b) evidence that the message is indeed a member of the associated message batch.
 
-Message batching modes aid post-quantum deployment by reducing the number of underlying signatures are required to be generated, sent, and verified. Whether a given mode fits depends greatly on the goals and constraints of the use case.
+Message batching modes aid post-quantum deployment of a signature scheme by reducing the number of underlying signatures required to be generated, sent, and verified. Whether a given mode fits a given deployment depends greatly on the goals and constraints of the use case.
 
 The primary goal of this document is to help the protocol designers evaluate these constructions for specific protocols and applications. We start off by defining a general framework and common terminology ({{terminology}} and {{framework}}). We then look at different categories of use cases based on their operational goals ({{use-cases}}). We survey some of these constructions ({{survey}}) and compare them ({{comparison}}) with our proposed evaluation criteria ({{criteria}}).
 
@@ -86,7 +87,7 @@ The primary goal of this document is to help the protocol designers evaluate the
 
 The initial scope of this document covers constructions where the representative is input to a (post-quantum) signature algorithm. Following initial discussions, this document treats a signature as one of several ways to authenticate the representative; it may instead be distributed out of band or embedded in a larger signed structure. This broader scope covers signatureless "landmark-relative" certificates {{I-D.ietf-plants-merkle-tree-certs}}.
 
-Hash-based signature schemes that use Merkle trees internally---such as XMSS {{RFC8391}}, LMS {{RFC8554}}, and SLH-DSA {{FIPS205}}---are standalone signature schemes rather than modes of operation. Thus, they are out of scope except when used as the underlying signature scheme.
+Hash-based signature schemes that use Merkle Trees internally---such as XMSS {{RFC8391}}, LMS {{RFC8554}}, and SLH-DSA {{FIPS205}}---are standalone signature schemes rather than modes of operation. Thus, they are out of scope except when used as the underlying signature scheme.
 
 # Conventions and Terminology {#terminology}
 
@@ -121,39 +122,41 @@ This document is informational and does not use normative requirements language.
 
 # Categories of Use Cases {#use-cases}
 
-## Category 1: Fixed Set, Separate Verifiers {#cat-1}
+In each use case, a set of messages is organized as a batch. The batch may be fixed or may evolve over time.
 
-Messages are generated together and sent individually to separate verifiers; the signer does not retain the batch.
+## Category 1: Fixed Batch, Selective Verification {#cat-1}
 
-* Operational goal: Reduce underlying signatures generated by the signer.
+The batch is fixed and its message batch representative is signed once. Individual messages in the batch, a signed message batch representative and the evidence of the message's batch membership are sent to one or more verifiers so that the messages can be authenticated individually. The signer does not retain the batch.
+
+* Operational goal: Reduce the number of underlying signatures generated by the signer.
 
 * Examples: Dynamic DNSSEC signing for concurrent queries; batch signing of concurrent TLS handshakes {{I-D.ietf-tls-batch-signing}}.
 
 Since each verifier still receives and verifies one underlying signature, batching reduces signer computation but not wire size.
 
-## Category 2: Fixed Set, Single Verifier {#cat-2}
+## Category 2: Fixed Batch, Full Verification {#cat-2}
 
-A message set is generated and sent together to one verifier; the signer does not retain the batch.
+The batch is fixed and its message batch representative is signed once. The batch of messages, the signed message batch representative and the evidence of the messages' batch membership are sent to one or more verifiers so that the full batch can be authenticated. The signer does not retain the batch.
 
-* Operational goals: Reduce underlying signatures generated by the signer, and sent to, verified by, and potentially stored by the verifier.
+* Operational goals: Reduce the number of underlying signatures generated by the signer, and sent to, verified by, and potentially stored by the verifier.
 
 * Example: Dynamic DNSSEC signing of multiple RRsets in one DNS response.
 
-## Category 3: Evolving Set, Separate Verifiers over Time {#cat-3}
+## Category 3: Evolving Set, Selective Verification {#cat-3}
 
-Messages are appended over time and sent individually to separate verifiers; the signer retains the batch.
+The batch may be updated over time and an updated message batch representative is signed periodically. Individual messages in the batch, the evidence of the messages' batch membership and, as needed, a signed message batch representative are sent to multiple verifiers over time, so that the messages can be authenticated individually. The signer retains the batch.
 
-* Operational goals: Reduce underlying signatures generated and stored by the signer, and potentially those sent to, verified by, and stored by the verifier.
+* Operational goals: Reduce the number of underlying signatures generated and stored by the signer, and potentially the number sent to, verified by, and stored by the verifier.
 
-* Examples: Pre-generated static DNSSEC signatures served over time; certificates presented by many servers to many relying parties.
+* Examples: Pre-generated static DNSSEC signatures updated over time; certificates presented by many servers to many relying parties.
 
-Verifier-side benefits depend on verifiers holding a representative compatible with the evidence they receive.
+Verifier-side benefits depend on verifiers holding a message batch representative compatible with the evidence they receive.
 
 ## Category 4: Evolving Set, Multiple Verifiers over Time {#cat-4}
 
-The batch evolves over time and is distributed whole to multiple verifiers; the signer retains the batch.
+The batch may be updated over time and an updated message batch representative is signed periodically. The batch of messages, the signed message batch representative and the evidence of the messages' batch membership are sent to multiple verifiers over time that the full updated batch can be authenticated. The signer retains the batch.
 
-* Operational goals: Reduce underlying signatures generated and stored by the signer, and sent to, verified by, and stored by the verifier.
+* Operational goals: Reduce the number of underlying signatures generated and stored by the signer, and sent to, verified by, and stored by the verifier.
 
 * Examples: Static DNSSEC signatures in a distributed zone file; monitors downloading a full certificate issuance log.
 
@@ -190,6 +193,8 @@ MTC {{I-D.ietf-plants-merkle-tree-certs}} defines X.509 certificates with public
 * Batch Signing for TLS {{I-D.ietf-tls-batch-signing}} (expired TLS WG draft) signs the Merkle root of concurrent TLS signing inputs (Category 1).
 
 * Certificate Transparency {{RFC6962}} {{RFC9162}} uses signed tree heads with inclusion and consistency proofs. Though a precursor to MTC logging, each entry still carries its own signed timestamp.
+
+* The MERKLE3 Incremental Scheme for ZONEMD {{I-D.aklpdw-dnsop-zonemd-incremental}} "uses a Merkle tree to enable parallelism and incremental computation" of a zone digest.
 
 # Evaluation Criteria {#criteria}
 
